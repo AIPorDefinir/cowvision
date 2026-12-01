@@ -1,0 +1,22 @@
+{
+  "version": "modelo5_bcs (27 nov 2026)",
+  "confirmado": true,
+  "entrada": {
+    "alto": 512,
+    "ancho": 384,
+    "orden_canales": "RGB",
+    "escala": "0_255",
+    "media": null,
+    "desviacion": null,
+    "requiere_fondo_removido": true
+  },
+  "salida": {
+    "tipo": "clases",
+    "clases": [1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0, 3.25, 3.5, 3.75, 4.0, 4.25, 4.5, 4.75, 5.0],
+    "aplicar_softmax": false
+  },
+  "lectura": "valor_esperado",
+  "redondear_025": true,
+  "rango_bcs": [1.0, 5.0],
+  "volteo_horizontal": false
+}

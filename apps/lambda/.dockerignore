@@ -1,0 +1,6 @@
+**/__pycache__
+**/*.pyc
+modelo/*.tar.gz
+modelo/*/checkpoint
+scripts
+README.md
