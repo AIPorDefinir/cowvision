@@ -6,7 +6,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "levantar": "docker compose up -d --build --wait && turbo run dev --filter=frontend",
+    "levantar": "mkdir -p .datos/fotos && docker compose up -d --build --wait && turbo run dev --filter=frontend",
     "detener": "docker compose down",
     "semilla": "turbo run semilla --filter=frontend",
     "build": "turbo run build",
@@ -14,6 +14,7 @@
     "typecheck": "turbo run typecheck"
   },
   "devDependencies": {
-    "turbo": "2.11.11"
+    "turbo": "2.11.11",
+    "pnpm": "12.21.0"
   }
 }
