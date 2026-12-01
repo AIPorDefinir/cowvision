@@ -25,3 +25,5 @@ __pycache__/
 .DS_Store
 .idea/
 .vscode/
+
+apps/frontend/AGENTS.md
