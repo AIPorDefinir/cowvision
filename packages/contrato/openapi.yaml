@@ -1,0 +1,281 @@
+openapi: 3.1.0
+info:
+  title: AITutsipink
+  version: 0.1.0
+  description: API de la aplicación (web y teléfono) y API del modelo.
+servers:
+  - url: /api
+    description: API de la aplicación
+tags:
+  - name: sesion
+  - name: fotos
+  - name: evaluaciones
+  - name: modelo
+components:
+  securitySchemes:
+    cookie:
+      type: apiKey
+      in: cookie
+      name: sesion
+    bearer:
+      type: http
+      scheme: bearer
+    csrf:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+  schemas:
+    Estado:
+      type: string
+      enum: [pendiente, listo, error]
+    CodigoError:
+      type: string
+      enum: [sin_vaca, modelo, tiempo, inesperado]
+    Etiqueta:
+      type: string
+      enum: [coincide, cercano, diferente]
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+        errores: { type: array, items: { type: string } }
+    Sesion:
+      type: object
+      required: [usuario, nombre, tutorialVisto, csrf]
+      properties:
+        usuario: { type: string }
+        nombre: { type: string }
+        tutorialVisto: { type: boolean }
+        csrf: { type: string }
+        token: { type: string, description: Solo si se pidió con cliente=app. }
+    Borrador:
+      type: object
+      required: [uuid, nombre, url, urlQuitar, bytes]
+      properties:
+        uuid: { type: string, format: uuid }
+        nombre: { type: string }
+        url: { type: string }
+        urlQuitar: { type: string }
+        bytes: { type: integer }
+    ResumenEvaluacion:
+      type: object
+      required: [uuid, identificador, creadoEn, estado, etiqueta]
+      properties:
+        uuid: { type: string, format: uuid }
+        identificador: { type: string }
+        creadoEn: { type: string, format: date-time }
+        estado: { $ref: '#/components/schemas/Estado' }
+        etiqueta: { oneOf: [{ $ref: '#/components/schemas/Etiqueta' }, { type: 'null' }] }
+    Evaluacion:
+      allOf:
+        - $ref: '#/components/schemas/ResumenEvaluacion'
+        - type: object
+          required: [bcsEsperado, reintentable, avisos, fotos]
+          properties:
+            bcsEsperado: { type: number }
+            bcsModelo: { type: [number, 'null'] }
+            diferencia: { type: [number, 'null'] }
+            probabilidades:
+              type: [array, 'null']
+              items: { $ref: '#/components/schemas/ProbabilidadClase' }
+            lectura: { type: [string, 'null'] }
+            version: { type: [string, 'null'] }
+            avisos: { type: array, items: { type: string } }
+            codigoError: { oneOf: [{ $ref: '#/components/schemas/CodigoError' }, { type: 'null' }] }
+            mensajeError: { type: [string, 'null'] }
+            reintentable: { type: boolean }
+            fotos:
+              type: array
+              items:
+                type: object
+                properties:
+                  nombre: { type: string }
+                  url: { type: [string, 'null'] }
+                  expiraEn: { type: string, format: date-time }
+    ProbabilidadClase:
+      type: object
+      properties:
+        bcs: { type: number }
+        p: { type: number }
+    NuevaEvaluacion:
+      type: object
+      required: [identificador, bcsEsperado, fotos]
+      properties:
+        identificador: { type: string, maxLength: 30, pattern: '^[A-Za-z0-9][A-Za-z0-9 _.-]{0,29}$' }
+        bcsEsperado: { type: number, minimum: 1, maximum: 5, multipleOf: 0.25 }
+        fotos: { type: array, minItems: 1, maxItems: 3, items: { type: string, format: uuid } }
+    PeticionModelo:
+      type: object
+      description: Llaves del almacén de fotos o imágenes JPEG en base64, no ambas.
+      properties:
+        fotos: { type: array, maxItems: 3, items: { type: string } }
+        imagenes: { type: array, maxItems: 3, items: { type: string, contentEncoding: base64 } }
+    RespuestaModelo:
+      type: object
+      required: [bcs, lectura, version, avisos]
+      properties:
+        bcs: { type: number }
+        lectura: { type: string }
+        version: { type: string }
+        probabilidades:
+          type: [array, 'null']
+          items: { $ref: '#/components/schemas/ProbabilidadClase' }
+        avisos: { type: array, items: { type: string } }
+    ErrorModelo:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string, enum: [sin_vaca, modelo, solicitud, foto_no_disponible, no_autorizado] }
+        mensaje: { type: string }
+security:
+  - cookie: []
+    csrf: []
+  - bearer: []
+paths:
+  /sesion:
+    get:
+      tags: [sesion]
+      responses:
+        '200': { description: Sesión actual, content: { application/json: { schema: { $ref: '#/components/schemas/Sesion' } } } }
+        '401': { description: Sin sesión }
+    post:
+      tags: [sesion]
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [usuario, contrasena]
+              properties:
+                usuario: { type: string }
+                contrasena: { type: string }
+                cliente: { type: string, enum: [web, app] }
+      responses:
+        '200': { description: Sesión iniciada, content: { application/json: { schema: { $ref: '#/components/schemas/Sesion' } } } }
+        '401': { description: Usuario o contraseña incorrectos }
+        '429': { description: Cuenta bloqueada 15 minutos tras 5 intentos }
+  /sesion/salir:
+    post:
+      tags: [sesion]
+      responses:
+        '200': { description: Sesión cerrada }
+  /fotos:
+    post:
+      tags: [fotos]
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [foto]
+              properties:
+                foto: { type: string, format: binary, description: JPEG, PNG, WebP o HEIC }
+      responses:
+        '201': { description: Borrador guardado, content: { application/json: { schema: { $ref: '#/components/schemas/Borrador' } } } }
+        '422': { description: No es una imagen válida, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /fotos/{uuid}:
+    get:
+      tags: [fotos]
+      parameters: [{ name: uuid, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200': { description: JPEG, solo para el dueño y sin caché pública, content: { image/jpeg: {} } }
+        '404': { description: No existe o ya expiró }
+  /fotos/{uuid}/quitar:
+    post:
+      tags: [fotos]
+      parameters: [{ name: uuid, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200': { description: Borrador quitado }
+        '404': { description: No es un borrador del usuario }
+  /evaluaciones:
+    get:
+      tags: [evaluaciones]
+      responses:
+        '200':
+          description: Historial, de la más reciente a la más vieja
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  evaluaciones: { type: array, items: { $ref: '#/components/schemas/ResumenEvaluacion' } }
+    post:
+      tags: [evaluaciones]
+      description: Crea la evaluación en pendiente y dispara el análisis sin esperarlo.
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NuevaEvaluacion' }
+      responses:
+        '201':
+          description: Creada
+          content:
+            application/json:
+              schema: { type: object, properties: { uuid: { type: string, format: uuid } } }
+        '422': { description: Datos no válidos, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { description: Límite de evaluaciones por hora, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /evaluaciones/{uuid}:
+    get:
+      tags: [evaluaciones]
+      description: El cliente la consulta mientras está en pendiente.
+      parameters: [{ name: uuid, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200': { description: Ficha, content: { application/json: { schema: { $ref: '#/components/schemas/Evaluacion' } } } }
+        '404': { description: No existe o no es del usuario }
+  /evaluaciones/{uuid}/reintentar:
+    post:
+      tags: [evaluaciones]
+      description: Solo si el error no es sin_vaca y las fotos siguen ahí. No cuenta para el límite.
+      parameters: [{ name: uuid, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200': { description: Vuelve a pendiente }
+        '409': { description: No se puede reintentar }
+  /evaluaciones/borrar:
+    post:
+      tags: [evaluaciones]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [uuids]
+              properties:
+                uuids: { type: array, items: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Cantidad borrada
+          content:
+            application/json:
+              schema: { type: object, properties: { borradas: { type: integer } } }
+  /tutorial/visto:
+    post:
+      tags: [sesion]
+      responses:
+        '200': { description: Marcado }
+  /salud:
+    get:
+      security: []
+      responses:
+        '200': { description: Sin datos }
+  /modelo/predecir:
+    post:
+      tags: [modelo]
+      description: Lambda del modelo (Function URL, ruta /predecir). Requiere Authorization Bearer del servidor.
+      security: [{ bearer: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PeticionModelo' }
+      responses:
+        '200': { description: Resultado, content: { application/json: { schema: { $ref: '#/components/schemas/RespuestaModelo' } } } }
+        '422': { description: sin_vaca, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorModelo' } } } }
+        '500': { description: Error del modelo, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorModelo' } } } }
+  /modelo/salud:
+    get:
+      tags: [modelo]
+      security: []
+      description: Lambda del modelo, ruta /salud.
+      responses:
+        '200': { description: Sin datos }
