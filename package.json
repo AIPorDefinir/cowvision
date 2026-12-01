@@ -1,0 +1,19 @@
+{
+  "name": "aitutsipink-monorepo",
+  "private": true,
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "levantar": "docker compose up -d --build --wait && turbo run dev --filter=frontend",
+    "detener": "docker compose down",
+    "semilla": "turbo run semilla --filter=frontend",
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "typecheck": "turbo run typecheck"
+  },
+  "devDependencies": {
+    "turbo": "2.11.11"
+  }
+}
