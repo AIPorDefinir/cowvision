@@ -21,7 +21,7 @@ npx pnpm@12.21.0 semilla
 
 `pesos.sh` baja el `.keras` del Modelo 5 desde ai-model-tutsipink (Git LFS, con la sesión de `gh`) y el segmentador Mask R-CNN público de TensorFlow. Los pesos quedan en `apps/lambda/modelo/` y nunca entran a Git. En `.env` hay que llenar las claves vacías con valores aleatorios y elegir la contraseña de la cuenta de prueba; ese archivo tampoco se sube.
 
-`levantar` arranca Postgres y la Lambda del modelo con docker compose, aplica el esquema y abre la web en http://127.0.0.1:3000. `semilla` crea o actualiza la cuenta de prueba con los datos de `.env`. `detener` apaga los contenedores.
+`levantar` arranca Postgres y la Lambda del modelo con docker compose, aplica el esquema y abre la web en http://127.0.0.1:3000. Para abrirla desde otra máquina de la tailnet, se publica con `tailscale serve --bg --https=8452 http://127.0.0.1:3000` y se pone el nombre MagicDNS en `ORIGENES_DEV`; Postgres y la Lambda siguen solo en localhost. `semilla` crea o actualiza la cuenta de prueba con los datos de `.env`. `detener` apaga los contenedores.
 
 ## Cómo funciona
 

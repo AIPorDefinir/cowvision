@@ -15,6 +15,7 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@aitutsipink/contrato"],
   serverExternalPackages: ["sharp", "heic-convert"],
   poweredByHeader: false,
+  allowedDevOrigins: (process.env.ORIGENES_DEV ?? "").split(",").map((o) => o.trim()).filter(Boolean),
   async headers() {
     return [{ source: "/:ruta*", headers: seguridad }];
   },
