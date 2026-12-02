@@ -1,0 +1,176 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: CowVision, modelo en ECS Fargate (pila cowvision-fargate)
+
+Parameters:
+  ImagenUri:
+    Type: String
+    AllowedPattern: ^[0-9]+\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com/cowvision-modelo[@:].+$
+  ModeloToken:
+    Type: String
+    NoEcho: true
+    MinLength: 32
+  CertificadoArn:
+    Type: String
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+  Subredes:
+    Type: List<AWS::EC2::Subnet::Id>
+  Cpu:
+    Type: String
+    Default: "4096"
+  Memoria:
+    Type: String
+    Default: "8192"
+
+Resources:
+  Registros:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /ecs/cowvision-modelo
+      RetentionInDays: 7
+
+  Cluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: cowvision
+
+  RolEjecucion:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: cowvision-ejecucion-rol
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+
+  GrupoBalanceador:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: cowvision-alb-sg
+      GroupDescription: CowVision, HTTPS hacia el balanceador
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+
+  GrupoTarea:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: cowvision-tarea-sg
+      GroupDescription: CowVision, trafico del balanceador hacia la tarea
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 8080
+          ToPort: 8080
+          SourceSecurityGroupId: !Ref GrupoBalanceador
+
+  Balanceador:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Name: cowvision-modelo
+      Type: application
+      Scheme: internet-facing
+      Subnets: !Ref Subredes
+      SecurityGroups:
+        - !Ref GrupoBalanceador
+      LoadBalancerAttributes:
+        - Key: idle_timeout.timeout_seconds
+          Value: "120"
+
+  Destino:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: cowvision-modelo
+      Protocol: HTTP
+      Port: 8080
+      VpcId: !Ref VpcId
+      TargetType: ip
+      HealthCheckPath: /salud
+      HealthCheckIntervalSeconds: 30
+      HealthyThresholdCount: 2
+      UnhealthyThresholdCount: 3
+      TargetGroupAttributes:
+        - Key: deregistration_delay.timeout_seconds
+          Value: "30"
+
+  Escucha:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref Balanceador
+      Protocol: HTTPS
+      Port: 443
+      Certificates:
+        - CertificateArn: !Ref CertificadoArn
+      SslPolicy: ELBSecurityPolicy-TLS13-1-2-2021-06
+      DefaultActions:
+        - Type: forward
+          TargetGroupArn: !Ref Destino
+
+  Tarea:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: cowvision-modelo
+      RequiresCompatibilities:
+        - FARGATE
+      NetworkMode: awsvpc
+      Cpu: !Ref Cpu
+      Memory: !Ref Memoria
+      RuntimePlatform:
+        CpuArchitecture: X86_64
+        OperatingSystemFamily: LINUX
+      ExecutionRoleArn: !GetAtt RolEjecucion.Arn
+      ContainerDefinitions:
+        - Name: modelo
+          Image: !Ref ImagenUri
+          Essential: true
+          EntryPoint:
+            - python
+          Command:
+            - servidor.py
+          PortMappings:
+            - ContainerPort: 8080
+          Environment:
+            - Name: MODELO_TOKEN
+              Value: !Ref ModeloToken
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref Registros
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: modelo
+
+  Servicio:
+    Type: AWS::ECS::Service
+    DependsOn: Escucha
+    Properties:
+      ServiceName: cowvision-modelo
+      Cluster: !Ref Cluster
+      LaunchType: FARGATE
+      DesiredCount: 1
+      TaskDefinition: !Ref Tarea
+      HealthCheckGracePeriodSeconds: 240
+      DeploymentConfiguration:
+        MinimumHealthyPercent: 0
+        MaximumPercent: 100
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets: !Ref Subredes
+          SecurityGroups:
+            - !Ref GrupoTarea
+      LoadBalancers:
+        - ContainerName: modelo
+          ContainerPort: 8080
+          TargetGroupArn: !Ref Destino
+
+Outputs:
+  Balanceador:
+    Value: !GetAtt Balanceador.DNSName
