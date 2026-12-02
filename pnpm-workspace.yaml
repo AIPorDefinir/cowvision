@@ -5,4 +5,4 @@ packages:
 nodeLinker: hoisted
 
 allowBuilds:
-  pnpm: false
+  pnpm: true
