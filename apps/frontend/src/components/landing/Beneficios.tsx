@@ -7,7 +7,7 @@ import { ETIQUETAS } from "@/components/textos";
 import { Revelar } from "./Revelar";
 
 const HISTORIAL: { vaca: string; modelo: string; etiqueta: Etiqueta; tono: string }[] = [
-  { vaca: "A", modelo: "3.25", etiqueta: "coincide", tono: "bg-exito-fondo text-exito" },
+  { vaca: "A", modelo: "3.00", etiqueta: "coincide", tono: "bg-exito-fondo text-exito" },
   { vaca: "B", modelo: "2.75", etiqueta: "cercano", tono: "bg-(--cercano-fondo) text-(--cercano-texto)" },
   { vaca: "C", modelo: "3.50", etiqueta: "diferente", tono: "bg-error-fondo text-error" },
 ];
