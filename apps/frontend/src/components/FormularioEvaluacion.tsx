@@ -35,7 +35,7 @@ import { Label } from "./ui/label";
 import { Progress } from "./ui/progress";
 import { EncabezadoPagina, ENTRADA } from "./Pagina";
 import { useApp } from "./Proveedor";
-import { SelectorBcs } from "./SelectorBcs";
+import { BCS_INICIAL, SelectorBcs } from "./SelectorBcs";
 
 const LADO_MAX = 1024;
 const BYTES_MAX = 20 * 1048576;
@@ -256,7 +256,7 @@ function HuecoFoto({ numero }: { numero: number }) {
 export function FormularioEvaluacion() {
   const { csrf, api, refrescar } = useApp();
   const router = useRouter();
-  const [bcs, setBcs] = useState<number | null>(null);
+  const [bcs, setBcs] = useState(BCS_INICIAL);
   const [identificador, setIdentificador] = useState("");
   const [fotos, setFotos] = useState<Foto[]>([]);
   const [aviso, setAviso] = useState("");
@@ -385,7 +385,6 @@ export function FormularioEvaluacion() {
   const conError = fotos.filter((f) => f.estado === "error").length;
   const lleno = fotos.length >= FOTOS_MAX;
   const faltan = [
-    bcs === null && "el BCS que esperas",
     !identificador.trim() && "el ID de la vaca",
     listas.length + subiendo === 0 && "al menos una foto",
   ].filter((x): x is string => Boolean(x));
@@ -396,13 +395,12 @@ export function FormularioEvaluacion() {
   const bloqueado = estado !== "" || enviando;
   const textoBoton = enviando ? "Enviando…" : listas.length === 0 ? "Evaluar" : `Evaluar ${listas.length === 1 ? "1 foto" : `${listas.length} fotos`}`;
 
-  const pasoBcs = bcs !== null;
   const pasoId = identificador.trim() !== "";
   const pasoFotos = listas.length > 0 && subiendo === 0 && conError === 0;
   const estadoFotos: EstadoRequisito = conError ? "revisar" : subiendo ? "subiendo" : pasoFotos ? "listo" : "pendiente";
 
   const requisitos: { icono: LucideIcon; titulo: string; detalle: string; estado: EstadoRequisito }[] = [
-    { icono: ScanSearchIcon, titulo: "BCS que esperas", detalle: pasoBcs ? bcs!.toFixed(2) : "Sin elegir", estado: pasoBcs ? "listo" : "pendiente" },
+    { icono: ScanSearchIcon, titulo: "BCS que esperas", detalle: bcs.toFixed(2), estado: "listo" },
     { icono: TagIcon, titulo: "ID de la vaca", detalle: pasoId ? identificador.trim() : "Sin escribir", estado: pasoId ? "listo" : "pendiente" },
     {
       icono: CameraIcon,
@@ -476,7 +474,7 @@ export function FormularioEvaluacion() {
 
       <div className="grid gap-6 @4xl:grid-cols-[minmax(0,1fr)_19rem] @4xl:items-start">
         <div className="flex min-w-0 flex-col gap-4">
-          <Paso numero={1} id="paso-bcs" titulo="BCS que esperas" descripcion="El valor que le darías tú, de 1.00 a 5.00." listo={pasoBcs} retraso="delay-75">
+          <Paso numero={1} id="paso-bcs" titulo="BCS que esperas" descripcion="El valor que le darías tú, de 1.00 a 5.00." listo retraso="delay-75">
             <SelectorBcs nombre="bcs_esperado" etiqueta="BCS que esperas, de 1.00 a 5.00" valor={bcs} onCambio={setBcs} desactivado={enviando} />
           </Paso>
 

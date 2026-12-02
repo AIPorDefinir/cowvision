@@ -2,12 +2,12 @@
 
 import { etiquetaDe } from "@aitutsipink/contrato";
 import { Meter, MeterIndicator, MeterLabel, MeterTrack, MeterValue } from "@ui-sdk/react/meter";
-import { ArrowRightIcon, CircleAlertIcon, GraduationCapIcon, ImageIcon, InfoIcon, RotateCcwIcon, SearchCheckIcon } from "lucide-react";
+import { ArrowRightIcon, GraduationCapIcon, ImageIcon, InfoIcon, RotateCcwIcon, SearchCheckIcon } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import banco from "../../public/practica/banco.json";
 import { InsigniaEstado } from "./Estado";
 import { ENTRADA, EncabezadoPagina } from "./Pagina";
-import { SelectorBcs } from "./SelectorBcs";
+import { BCS_INICIAL, SelectorBcs } from "./SelectorBcs";
 import { Button } from "./ui/button";
 import { cn } from "@/lib/utils";
 
@@ -25,11 +25,10 @@ function sortear() {
 
 export function Practica() {
   const [fotos, setFotos] = useState<typeof banco | null>(null);
-  const [valor, setValor] = useState<number | null>(null);
+  const [valor, setValor] = useState(BCS_INICIAL);
   const [revisada, setRevisada] = useState(false);
   const [ronda, setRonda] = useState(1);
   const [aciertos, setAciertos] = useState(0);
-  const [falta, setFalta] = useState(false);
   const siguiente = useRef<HTMLButtonElement>(null);
 
   useEffect(() => setFotos(sortear()), []);
@@ -39,11 +38,6 @@ export function Practica() {
   function revisar(e: FormEvent) {
     e.preventDefault();
     if (!foto) return;
-    if (valor === null) {
-      setFalta(true);
-      return;
-    }
-    setFalta(false);
     if (etiquetaDe(valor - foto.bcs) === "coincide") setAciertos(aciertos + 1);
     setRevisada(true);
     setTimeout(() => siguiente.current?.focus(), 0);
@@ -55,16 +49,11 @@ export function Practica() {
       setAciertos(0);
     }
     setRonda(ronda === RONDAS ? 1 : ronda + 1);
-    setValor(null);
+    setValor(BCS_INICIAL);
     setRevisada(false);
   }
 
-  function elegir(v: number) {
-    setValor(v);
-    setFalta(false);
-  }
-
-  const etiqueta = valor === null || !foto ? null : etiquetaDe(valor - foto.bcs);
+  const etiqueta = !foto ? null : etiquetaDe(valor - foto.bcs);
 
   return (
     <div className="@container">
@@ -132,13 +121,7 @@ export function Practica() {
               <h2 id="titulo-respuesta" className="text-lg font-semibold tracking-tight">¿Qué BCS le darías?</h2>
               <p className="text-sm text-muted-foreground">Elige un valor de 1.00 a 5.00.</p>
             </div>
-            <SelectorBcs nombre="bcs_practica" etiqueta="BCS propuesto, de 1.00 a 5.00" valor={valor} onCambio={elegir} desactivado={revisada} />
-            {falta && (
-              <p role="alert" className="flex items-center gap-2 rounded-lg border border-advertencia-borde bg-advertencia-fondo px-3 py-2 text-sm font-medium text-advertencia">
-                <CircleAlertIcon aria-hidden className="size-4 shrink-0" />
-                Elige un valor antes de revisar.
-              </p>
-            )}
+            <SelectorBcs nombre="bcs_practica" etiqueta="BCS propuesto, de 1.00 a 5.00" valor={valor} onCambio={setValor} desactivado={revisada} />
             {!revisada && (
               <Button type="submit" size="lg" className="h-11 w-full text-[15px] font-semibold shadow-marca sm:w-fit sm:px-6">
                 <SearchCheckIcon aria-hidden />
@@ -147,7 +130,7 @@ export function Practica() {
             )}
           </form>
 
-          {revisada && etiqueta && valor !== null && foto && (
+          {revisada && etiqueta && foto && (
             <div className="flex flex-col gap-4 border-t pt-4 animate-in fade-in-0 slide-in-from-bottom-2 duration-500 fill-mode-both motion-reduce:animate-none">
               <dl className="grid grid-cols-2 gap-2">
                 <div className="flex flex-col gap-1 rounded-xl bg-muted p-3">

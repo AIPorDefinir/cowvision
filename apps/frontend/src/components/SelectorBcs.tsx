@@ -6,7 +6,7 @@ import { CLASES_BCS } from "@aitutsipink/contrato";
 interface Props {
   nombre: string;
   etiqueta: string;
-  valor: number | null;
+  valor: number;
   onCambio: (valor: number) => void;
   desactivado?: boolean;
 }
@@ -15,10 +15,10 @@ const MINIMO = CLASES_BCS[0];
 const MAXIMO = CLASES_BCS[CLASES_BCS.length - 1];
 const PASO = CLASES_BCS[1] - CLASES_BCS[0];
 const MEDIO_PULGAR = 14;
+export const BCS_INICIAL = (MINIMO + MAXIMO) / 2;
 
 export function SelectorBcs({ nombre, etiqueta, valor, onCambio, desactivado = false }: Props) {
-  const actual = valor ?? (MINIMO + MAXIMO) / 2;
-  const lleno = valor === null ? 0 : ((valor - MINIMO) / (MAXIMO - MINIMO)) * 100;
+  const lleno = ((valor - MINIMO) / (MAXIMO - MINIMO)) * 100;
 
   function tocar(e: PointerEvent<HTMLInputElement>) {
     if (desactivado) return;
@@ -30,10 +30,7 @@ export function SelectorBcs({ nombre, etiqueta, valor, onCambio, desactivado = f
   return (
     <div className="flex max-w-md flex-col gap-3">
       <p className="flex min-h-10 items-baseline gap-2">
-        <span className={valor === null ? "text-2xl font-semibold text-muted-foreground" : "text-4xl font-bold tabular-nums text-foreground"}>
-          {valor === null ? "Sin elegir" : valor.toFixed(2)}
-        </span>
-        {valor === null && <span className="text-sm text-muted-foreground">Toca o arrastra la barra</span>}
+        <span className="text-4xl font-bold tabular-nums text-foreground">{valor.toFixed(2)}</span>
       </p>
       <div className="pb-6">
         <input
@@ -42,14 +39,13 @@ export function SelectorBcs({ nombre, etiqueta, valor, onCambio, desactivado = f
           min={MINIMO}
           max={MAXIMO}
           step={PASO}
-          value={actual}
+          value={valor}
           aria-label={etiqueta}
-          aria-valuetext={valor === null ? "Sin elegir" : valor.toFixed(2)}
+          aria-valuetext={valor.toFixed(2)}
           disabled={desactivado}
           onPointerDown={tocar}
           onChange={(e) => onCambio(Number(e.target.value))}
           className="selector-bcs"
-          data-vacio={valor === null || undefined}
           style={{ "--lleno": `${lleno}%` } as CSSProperties}
         />
         <div aria-hidden className="flex justify-between" style={{ paddingInline: MEDIO_PULGAR }}>
