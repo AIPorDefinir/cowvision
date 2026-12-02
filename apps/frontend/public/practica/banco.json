@@ -1,0 +1,102 @@
+[
+  {
+    "archivo": "p01.jpg",
+    "bcs": 3.25,
+    "vista": "posterior"
+  },
+  {
+    "archivo": "p02.jpg",
+    "bcs": 3.25,
+    "vista": "posterior"
+  },
+  {
+    "archivo": "p03.jpg",
+    "bcs": 2.25,
+    "vista": "lateral"
+  },
+  {
+    "archivo": "p04.jpg",
+    "bcs": 3.75,
+    "vista": "posterior"
+  },
+  {
+    "archivo": "p05.jpg",
+    "bcs": 2.75,
+    "vista": "posterior"
+  },
+  {
+    "archivo": "p06.jpg",
+    "bcs": 2.25,
+    "vista": "posterior"
+  },
+  {
+    "archivo": "p07.jpg",
+    "bcs": 3.0,
+    "vista": "posterior"
+  },
+  {
+    "archivo": "p08.jpg",
+    "bcs": 3.75,
+    "vista": "posterior"
+  },
+  {
+    "archivo": "p09.jpg",
+    "bcs": 3.25,
+    "vista": "posterior"
+  },
+  {
+    "archivo": "p10.jpg",
+    "bcs": 3.5,
+    "vista": "posterior"
+  },
+  {
+    "archivo": "p11.jpg",
+    "bcs": 3.5,
+    "vista": "posterior"
+  },
+  {
+    "archivo": "p12.jpg",
+    "bcs": 3.5,
+    "vista": "posterior"
+  },
+  {
+    "archivo": "p13.jpg",
+    "bcs": 3.75,
+    "vista": "posterior"
+  },
+  {
+    "archivo": "p14.jpg",
+    "bcs": 2.5,
+    "vista": "posterior"
+  },
+  {
+    "archivo": "p15.jpg",
+    "bcs": 2.75,
+    "vista": "posterior"
+  },
+  {
+    "archivo": "p16.jpg",
+    "bcs": 2.75,
+    "vista": "posterior"
+  },
+  {
+    "archivo": "p17.jpg",
+    "bcs": 2.5,
+    "vista": "posterior"
+  },
+  {
+    "archivo": "p18.jpg",
+    "bcs": 2.0,
+    "vista": "posterior"
+  },
+  {
+    "archivo": "p19.jpg",
+    "bcs": 3.0,
+    "vista": "posterior"
+  },
+  {
+    "archivo": "p20.jpg",
+    "bcs": 2.5,
+    "vista": "posterior"
+  }
+]
