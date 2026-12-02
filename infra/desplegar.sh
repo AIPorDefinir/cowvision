@@ -27,7 +27,7 @@ REGISTRO="$CUENTA.dkr.ecr.$REGION.amazonaws.com"
 IMAGEN="$REGISTRO/$REPOSITORIO:$(git -C "$RAIZ" rev-parse --short HEAD)-$(date -u +%Y%m%d%H%M%S)"
 
 aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRO"
-docker buildx build --platform linux/arm64 --provenance=false --push -t "$IMAGEN" "$RAIZ/apps/lambda"
+docker buildx build --platform linux/amd64 --provenance=false --push -t "$IMAGEN" "$RAIZ/apps/lambda"
 
 aws cloudformation deploy \
   --stack-name "$PILA" \
