@@ -1,0 +1,56 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: CowVision, Lambda del Modelo 5 con URL de función
+
+Parameters:
+  ModeloToken:
+    Type: String
+    NoEcho: true
+    MinLength: 32
+  Memoria:
+    Type: Number
+    Default: 3008
+  TiempoLimite:
+    Type: Number
+    Default: 280
+
+Resources:
+  Modelo:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: cowvision-modelo
+      PackageType: Image
+      Architectures:
+        - arm64
+      MemorySize: !Ref Memoria
+      Timeout: !Ref TiempoLimite
+      Environment:
+        Variables:
+          MODELO_TOKEN: !Ref ModeloToken
+          PREDICTOR: keras
+      FunctionUrlConfig:
+        AuthType: NONE
+      LoggingConfig:
+        LogGroup: !Ref Registros
+    Metadata:
+      DockerContext: ../apps/lambda
+      Dockerfile: Dockerfile
+      DockerTag: modelo5
+
+  InvocarPorUrl:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Modelo
+      Action: lambda:InvokeFunction
+      Principal: "*"
+      InvokedViaFunctionUrl: true
+
+  Registros:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/cowvision-modelo
+      RetentionInDays: 14
+
+Outputs:
+  ModeloUrl:
+    Value: !GetAtt ModeloUrl.FunctionUrl

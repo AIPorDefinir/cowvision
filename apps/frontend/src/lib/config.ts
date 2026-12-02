@@ -31,8 +31,10 @@ export const config = {
   minutosMaxProceso: entero("MINUTOS_MAX_PROCESO", 20),
   evaluacionesEnHistorial: 100,
   zonaHoraria: process.env.ZONA_HORARIA ?? "America/Mexico_City",
+  almacen: process.env.ALMACEN ?? "local",
   almacenCarpeta: path.resolve(process.cwd(), process.env.ALMACEN_CARPETA ?? "../../.datos/fotos"),
   modeloUrl: process.env.MODELO_URL ?? "http://127.0.0.1:9000/2015-03-31/functions/function/invocations",
+  segundosMaxModelo: entero("SEGUNDOS_MAX_MODELO", 900),
   get modeloToken() {
     return process.env.MODELO_TOKEN ?? "";
   },

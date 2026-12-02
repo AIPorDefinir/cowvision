@@ -2,6 +2,7 @@ node_modules/
 .next/
 .turbo/
 dist/
+.aws-sam/
 *.tsbuildinfo
 next-env.d.ts
 

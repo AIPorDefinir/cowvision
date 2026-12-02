@@ -27,7 +27,7 @@ npx pnpm@12.21.0 semilla
 
 Cada foto se sube sola en cuanto se elige; el navegador la reduce y el servidor la convierte a JPEG sin metadatos y la guarda como borrador. Al presionar Evaluar, la evaluación se crea en estado pendiente y la respuesta es inmediata. El servidor llama a la Lambda en segundo plano, con un análisis a la vez, y guarda el resultado o el error. La ficha muestra Procesando y consulta el estado cada pocos segundos hasta ver el resultado.
 
-Los datos viven en Postgres con el esquema v2 del rediseño (`apps/frontend/db/esquema.sql`). Las fotos van a un almacén con la interfaz de un almacén de objetos (guardar, leer y borrar por llave); en local es la carpeta `.datos/fotos`, que la Lambda monta en solo lectura. MinIO ya no publica imágenes de Docker, por eso se usó la carpeta.
+Los datos viven en Postgres con el esquema v2 del rediseño (`apps/frontend/db/esquema.sql`). Las fotos van a un almacén con la interfaz de un almacén de objetos (guardar, leer y borrar por llave), elegido con `ALMACEN`: en local es la carpeta `.datos/fotos` y en producción Vercel Blob privado (`ALMACEN=blob`). El servidor lee las fotos del almacén y se las manda a la Lambda en el cuerpo, así que la Lambda no necesita acceso al almacén. Las fotos se borran a los `DIAS_RETENCION_FOTOS` días; en Vercel lo hace un cron diario que llama a `/api/limpieza` con `CRON_SECRET`.
 
 La Lambda se puede probar sola con el emulador de Lambda:
 
@@ -37,3 +37,17 @@ curl localhost:9000/2015-03-31/functions/function/invocations \
 ```
 
 `/predecir` pide el encabezado `Authorization: Bearer` con `MODELO_TOKEN` y recibe `{"fotos": [llaves]}` o `{"imagenes": [jpeg en base64]}`.
+
+## Producción
+
+La web corre en Vercel (raíz `apps/frontend`) con Postgres en Neon. `migrar` y `semilla` usan `DATABASE_URL_UNPOOLED` si existe y la app usa `DATABASE_URL` con el pooler. Para correrlas contra Neon, con la CLI de Vercel enlazada al proyecto:
+
+```bash
+vercel env pull ~/.cowvision-produccion.env --environment=production --cwd apps/frontend
+node --env-file=$HOME/.cowvision-produccion.env apps/frontend/scripts/migrar.mts
+read -rs SEMILLA_CONTRASENA && export SEMILLA_CONTRASENA
+node --env-file=$HOME/.cowvision-produccion.env apps/frontend/scripts/semilla.mts
+rm ~/.cowvision-produccion.env
+```
+
+La Lambda se despliega en us-east-1 con SAM (`infra/template.yaml`) como imagen arm64 con los pesos dentro y una URL de función protegida con `MODELO_TOKEN`: `AWS_PROFILE=... MODELO_TOKEN=... infra/desplegar.sh`. La URL que imprime va a `MODELO_URL` en Vercel.

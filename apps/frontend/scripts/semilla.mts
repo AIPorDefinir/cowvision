@@ -10,7 +10,7 @@ if (contrasena.length < 10) {
   process.exit(1);
 }
 
-const cliente = new pg.Client({ connectionString: process.env.DATABASE_URL });
+const cliente = new pg.Client({ connectionString: process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL });
 await cliente.connect();
 const hash = await hashear(contrasena);
 const { rowCount } = await cliente.query(

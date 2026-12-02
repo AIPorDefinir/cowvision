@@ -1,5 +1,6 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { del, get, put } from "@vercel/blob";
 import { config } from "./config";
 
 export interface AlmacenFotos {
@@ -40,9 +41,35 @@ class AlmacenLocal implements AlmacenFotos {
   }
 }
 
+class AlmacenBlob implements AlmacenFotos {
+  private validar(llave: string): string {
+    if (!PATRON_LLAVE.test(llave) || llave.split("/").includes("..")) throw new Error("Llave fuera del almacén");
+    return llave;
+  }
+
+  async guardar(llave: string, contenido: Buffer) {
+    await put(this.validar(llave), contenido, { access: "private", contentType: "image/jpeg", addRandomSuffix: false });
+  }
+
+  async leer(llave: string) {
+    try {
+      const resultado = await get(this.validar(llave), { access: "private" });
+      return resultado?.statusCode === 200 ? Buffer.from(await new Response(resultado.stream).arrayBuffer()) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async borrar(llave: string) {
+    try {
+      await del(this.validar(llave));
+    } catch {}
+  }
+}
+
 const global = globalThis as typeof globalThis & { __almacen?: AlmacenFotos };
 
 export function almacen(): AlmacenFotos {
-  global.__almacen ??= new AlmacenLocal(config.almacenCarpeta);
+  global.__almacen ??= config.almacen === "blob" ? new AlmacenBlob() : new AlmacenLocal(config.almacenCarpeta);
   return global.__almacen;
 }

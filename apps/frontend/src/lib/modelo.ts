@@ -1,9 +1,8 @@
 import http from "node:http";
 import https from "node:https";
 import type { RespuestaModelo } from "@aitutsipink/contrato";
+import { almacen } from "./almacen";
 import { config } from "./config";
-
-const TIEMPO_MAX_MS = 15 * 60 * 1000;
 
 export class FotoSinVaca extends Error {}
 export class ErrorDelModelo extends Error {}
@@ -19,7 +18,7 @@ function enviar(url: string, cuerpo: string, cabeceras: Record<string, string>):
   return new Promise((resolve, reject) => {
     const peticion = cliente.request(
       destino,
-      { method: "POST", headers: { "content-type": "application/json", ...cabeceras }, timeout: TIEMPO_MAX_MS },
+      { method: "POST", headers: { "content-type": "application/json", ...cabeceras }, timeout: config.segundosMaxModelo * 1000 },
       (respuesta) => {
         const partes: Buffer[] = [];
         respuesta.on("data", (parte: Buffer) => partes.push(parte));
@@ -33,8 +32,8 @@ function enviar(url: string, cuerpo: string, cabeceras: Record<string, string>):
   });
 }
 
-async function invocar(llaves: string[]): Promise<RespuestaHttp> {
-  const cuerpo = JSON.stringify({ fotos: llaves });
+async function invocar(imagenes: string[]): Promise<RespuestaHttp> {
+  const cuerpo = JSON.stringify({ imagenes });
   const autorizacion = `Bearer ${config.modeloToken}`;
   if (config.modeloUrl.endsWith("/invocations")) {
     const evento = {
@@ -54,9 +53,11 @@ async function invocar(llaves: string[]): Promise<RespuestaHttp> {
 }
 
 export async function predecir(llaves: string[]): Promise<RespuestaModelo> {
+  const fotos = await Promise.all(llaves.map((llave) => almacen().leer(llave)));
+  if (fotos.some((foto) => !foto)) throw new ErrorDelModelo("Las fotos de esta evaluación ya no están disponibles.");
   let respuesta: RespuestaHttp;
   try {
-    respuesta = await invocar(llaves);
+    respuesta = await invocar(fotos.map((foto) => foto!.toString("base64")));
   } catch (error) {
     if (error instanceof ErrorDelModelo) throw error;
     throw new ErrorDelModelo("No se pudo contactar al modelo.");

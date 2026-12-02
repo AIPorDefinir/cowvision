@@ -1,6 +1,8 @@
 import { ErrorValidacion, crear, listar } from "@/lib/evaluaciones";
 import { conSesion, error, json } from "@/lib/http";
 
+export const maxDuration = 300;
+
 export async function GET(peticion: Request) {
   return conSesion(peticion, async ({ usuario }) => json({ evaluaciones: await listar(usuario.id) }));
 }

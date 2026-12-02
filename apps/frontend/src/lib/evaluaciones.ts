@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { after } from "next/server";
 import {
   FOTOS_MAX,
   PATRON_IDENTIFICADOR,
@@ -174,7 +175,9 @@ export async function crear(usuarioId: string, datos: Partial<NuevaEvaluacion>):
 const cola = globalThis as typeof globalThis & { __colaAnalisis?: Promise<void> };
 
 function despachar(evaluacionId: string) {
-  cola.__colaAnalisis = (cola.__colaAnalisis ?? Promise.resolve()).then(() => procesar(evaluacionId)).catch(() => {});
+  const turno = (cola.__colaAnalisis ?? Promise.resolve()).then(() => procesar(evaluacionId)).catch(() => {});
+  cola.__colaAnalisis = turno;
+  after(() => turno);
 }
 
 async function marcarError(evaluacionId: string, mensaje: string, codigo: CodigoError) {
@@ -319,7 +322,10 @@ async function limpiarSiToca() {
      ON CONFLICT (clave) DO UPDATE SET valor = EXCLUDED.valor
      WHERE mantenimiento.valor::timestamptz < now() - interval '24 hours' RETURNING clave`,
   );
-  if (!toca) return;
+  if (toca) await limpiar();
+}
+
+export async function limpiar() {
   const vencidas = await consulta<{ id: string; archivo: string }>(
     `WITH v AS (SELECT id, archivo FROM fotos WHERE archivo IS NOT NULL AND evaluacion_id IS NOT NULL AND expira_en <= now())
      UPDATE fotos SET archivo = NULL, borrada_en = now() FROM v WHERE fotos.id = v.id RETURNING v.id, v.archivo`,
