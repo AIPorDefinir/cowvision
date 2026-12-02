@@ -1,6 +1,7 @@
 import { Beneficios } from "@/components/landing/Beneficios";
 import { Cierre } from "@/components/landing/Cierre";
 import { Encabezado } from "@/components/landing/Encabezado";
+import { QuienesSomos } from "@/components/landing/QuienesSomos";
 import { Honestidad } from "@/components/landing/Honestidad";
 import { Pie } from "@/components/landing/Pie";
 import { Portada as Heroe } from "@/components/landing/Portada";
@@ -23,6 +24,7 @@ export default async function Portada() {
         <Rutina />
         <Honestidad />
         <Cierre destino={destino} />
+        <QuienesSomos />
       </main>
       <Pie destino={destino} />
     </div>

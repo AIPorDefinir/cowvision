@@ -6,11 +6,11 @@ const posicion = (valor: number) => `${((valor - 1) / 4) * 100}%`;
 export function ReglaBcs({ esperado, modelo }: { esperado: number; modelo: number }) {
   return (
     <figure className="m-0">
-      <figcaption className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 font-mono text-[11px] tracking-[0.14em] text-(--texto-3) uppercase">
+      <figcaption className="mb-6 flex flex-wrap lg:mb-[clamp(0rem,0.5svh,1.5rem)] items-baseline justify-between gap-x-6 gap-y-1 font-mono text-[11px] tracking-[0.14em] text-(--texto-3) uppercase">
         <span>Escala de condición corporal · 1.00 a 5.00 en pasos de 0.25</span>
         <span>Ejemplo ilustrativo</span>
       </figcaption>
-      <div className="relative mx-4 pt-12 sm:mx-5" role="img" aria-label={`Escala BCS de 1 a 5. En el ejemplo, el BCS esperado es ${esperado.toFixed(2)} y el del modelo ${modelo.toFixed(2)}.`}>
+      <div className="relative mx-4 pt-12 sm:mx-5 lg:pt-10" role="img" aria-label={`Escala BCS de 1 a 5. En el ejemplo, el BCS esperado es ${esperado.toFixed(2)} y el del modelo ${modelo.toFixed(2)}.`}>
         <div
           aria-hidden
           className="landing-marcador absolute top-0 -translate-x-1/2"

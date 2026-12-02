@@ -482,7 +482,7 @@ export function FormularioEvaluacion() {
 
           <Paso numero={2} id="paso-id" titulo="ID de la vaca" descripcion="Con este ID la encontrarás en tu historial." listo={pasoId} retraso="delay-150">
             <div className="flex max-w-xs flex-col gap-2">
-              <Label htmlFor="id-vaca">Caravana o ID</Label>
+              <Label htmlFor="id-vaca">Identificación o ID</Label>
               <div className="relative">
                 <TagIcon aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input

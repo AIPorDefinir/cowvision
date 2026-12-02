@@ -8,9 +8,10 @@ import { MenuSecciones } from "./MenuSecciones";
 
 const ENLACES = [
   { href: "#problema", texto: "Por qué importa" },
-  { href: "#beneficios", texto: "Para el hato" },
+  { href: "#beneficios", texto: "Para el establo" },
   { href: "#rutina", texto: "En la rutina" },
   { href: "#limites", texto: "Límites" },
+  { href: "#equipo", texto: "Quiénes somos" },
 ];
 
 export function Encabezado({ destino }: { destino: Destino }) {

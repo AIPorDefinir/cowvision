@@ -667,6 +667,9 @@
 @layer components {
   .landing-grano { background-image: var(--landing-grano); opacity: .07; mix-blend-mode: overlay; }
   .landing-degradado { background-image: var(--degradado-marca); }
+  @media (min-width: 1024px) {
+    .landing-pantalla { min-height: calc(100svh - var(--alto-encabezado) - 1px); display: flex; flex-direction: column; justify-content: center; padding-block: clamp(0.75rem, 3.5svh, 5rem); }
+  }
 
   [data-landing-revelar] {
     transition: opacity .8s var(--landing-curva), translate .8s var(--landing-curva), scale .8s var(--landing-curva);

@@ -163,7 +163,7 @@ export function DemoEvaluacion({ className }: { className?: string }) {
           })}
         </ol>
 
-        <div aria-hidden className="relative aspect-4/3 overflow-hidden bg-muted">
+        <div aria-hidden className="relative aspect-4/3 overflow-hidden bg-muted lg:aspect-auto lg:h-[clamp(10rem,18svh,22rem)]">
           {fase === "elegir" ? (
             <EscenaElegir />
           ) : (
@@ -230,7 +230,7 @@ function BarraSubida({ progreso }: { progreso: number }) {
       <FotoVaca className="aspect-4/3 w-14 shrink-0 rounded-md" />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="truncate font-medium text-foreground">vaca-{EJEMPLO.vaca}-atras.jpg</span>
+          <span className="truncate font-medium text-foreground">vaca-{EJEMPLO.vaca}-lado.jpg</span>
           <span className="font-mono text-(--texto-3) tabular-nums">{progreso} %</span>
         </div>
         <Progress value={progreso} className="h-1.5" />
@@ -284,64 +284,19 @@ function Cifra({ nombre, valor, destacado = false }: { nombre: string; valor: st
   );
 }
 
-const CUERPO =
-  "M118 124 C126 104 168 98 220 100 C262 101 300 98 320 112 C336 124 340 152 336 176 C332 196 318 202 300 202 L152 204 C132 204 120 192 117 172 C114 152 112 136 118 124 Z";
-
 const PUNTOS: [number, number][] = [
-  [222, 103],
-  [262, 128],
-  [300, 112],
-  [330, 128],
+  [56, 90],
+  [100, 95],
+  [187, 95],
+  [273, 98],
 ];
 
 function FotoVaca({ className, style, puntos = false }: { className?: string; style?: CSSProperties; puntos?: boolean }) {
-  const id = useId().replace(/[^\w-]/g, "");
-  const contorno = { stroke: "#2B2B2B", strokeWidth: 2, strokeLinejoin: "round" as const };
   return (
-    <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" className={className} style={style} aria-hidden focusable="false">
-      <defs>
-        <linearGradient id={`${id}c`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#CFE6F2" />
-          <stop offset=".6" stopColor="#EEF5E6" />
-        </linearGradient>
-        <linearGradient id={`${id}p`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#8FCB6C" />
-          <stop offset="1" stopColor="#359241" />
-        </linearGradient>
-        <clipPath id={`${id}k`}>
-          <path d={CUERPO} />
-        </clipPath>
-      </defs>
-      <rect width="400" height="300" fill={`url(#${id}c)`} />
-      <circle cx="334" cy="56" r="22" fill="#FFF4C7" opacity=".9" />
-      <path d="M0 170 C80 150 150 160 220 172 C290 184 340 166 400 160 V300 H0 Z" fill="#6BAF48" opacity=".55" />
-      <path d="M0 196 C90 182 200 190 400 200 V300 H0 Z" fill={`url(#${id}p)`} />
-      <ellipse cx="228" cy="254" rx="130" ry="9" fill="#0A4A2B" opacity=".25" />
-      <path d="M40 262 l4 -12 l3 12 l4 -9 l2 9 M360 270 l3 -10 l3 10 l4 -8 l2 8" stroke="#157F41" strokeWidth="2" fill="none" />
-      <rect x="148" y="192" width="13" height="60" rx="4" fill="#DCD6CA" {...contorno} />
-      <rect x="298" y="192" width="13" height="60" rx="4" fill="#DCD6CA" {...contorno} />
-      <path d="M334 120 C348 140 346 182 342 222" fill="none" stroke="#2B2B2B" strokeWidth="3.5" strokeLinecap="round" />
-      <ellipse cx="342" cy="229" rx="5" ry="9" fill="#2B2B2B" />
-      <path d="M258 200 C258 218 288 220 292 200 Z" fill="#E7B4A3" {...contorno} />
-      <path d={CUERPO} fill="#F4F1EA" {...contorno} />
-      <g clipPath={`url(#${id}k)`} fill="#1F1F1F">
-        <path d="M160 92 C196 88 222 104 214 132 C206 156 170 156 156 138 C146 124 146 100 160 92 Z" />
-        <path d="M248 94 C290 90 316 102 318 126 C312 148 280 152 262 140 C246 130 238 106 248 94 Z" />
-        <path d="M196 160 C214 148 240 156 240 176 C238 198 210 206 196 194 C186 184 188 168 196 160 Z" />
-        <path d="M300 170 C320 164 342 176 340 210 L292 210 C288 192 290 176 300 170 Z" />
-      </g>
-      <rect x="132" y="194" width="13" height="58" rx="4" fill="#F4F1EA" {...contorno} />
-      <rect x="282" y="194" width="13" height="58" rx="4" fill="#F4F1EA" {...contorno} />
-      <rect x="132" y="244" width="13" height="8" rx="2" fill="#2B2B2B" />
-      <rect x="282" y="244" width="13" height="8" rx="2" fill="#2B2B2B" />
-      <path d="M124 128 C112 118 98 112 86 114 C72 117 62 130 58 146 C55 160 60 170 72 171 C84 172 92 164 100 156 C108 150 118 150 126 154 Z" fill="#F4F1EA" {...contorno} />
-      <path d="M88 116 C100 114 112 122 112 136 C104 144 90 144 84 134 C82 126 84 120 88 116 Z" fill="#1F1F1F" />
-      <path d="M92 118 L74 106 C80 104 92 108 98 114 Z" fill="#EDE7DA" {...contorno} />
-      <ellipse cx="64" cy="160" rx="10" ry="9" fill="#E7B4A3" {...contorno} />
-      <circle cx="60" cy="160" r="1.6" fill="#2B2B2B" />
-      <circle cx="76" cy="137" r="2.6" fill="#2B2B2B" />
+    <div className={cn("relative overflow-hidden", className)} style={style}>
+      <img src="/ejemplo/vaca.jpg" alt="Vaca Holstein de ejemplo" className="size-full rounded-[inherit] object-cover object-[center_25%]" />
       {puntos && (
-        <g>
+        <svg viewBox="0 0 400 300" className="absolute inset-x-0 top-1/4 aspect-4/3 w-full -translate-y-1/4" aria-hidden focusable="false">
           <polyline points={PUNTOS.map((p) => p.join(",")).join(" ")} fill="none" stroke="#BFE1A8" strokeWidth="1.5" strokeDasharray="4 4" />
           {PUNTOS.map(([cx, cy], i) => (
             <circle
@@ -356,8 +311,8 @@ function FotoVaca({ className, style, puntos = false }: { className?: string; st
               strokeWidth="2"
             />
           ))}
-        </g>
+        </svg>
       )}
-    </svg>
+    </div>
   );
 }

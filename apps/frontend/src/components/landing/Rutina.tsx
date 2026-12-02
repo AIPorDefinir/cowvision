@@ -10,7 +10,7 @@ const MOMENTOS: { icono: LucideIcon; lugar: string; texto: string }[] = [
   },
   {
     icono: ClipboardListIcon,
-    lugar: "En la ordeña",
+    lugar: "Al registrar",
     texto: "Anotas el ID y el BCS que le darías. La evaluación queda en Procesando mientras sigues con la siguiente vaca.",
   },
   {
@@ -27,16 +27,16 @@ const MOMENTOS: { icono: LucideIcon; lugar: string; texto: string }[] = [
 
 export function Rutina() {
   return (
-    <section id="rutina" aria-labelledby="titulo-rutina" className="scroll-mt-16 border-t border-border/70 bg-marca-tenue/40">
-      <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28 lg:px-8">
+    <section id="rutina" aria-labelledby="titulo-rutina" className="landing-pantalla scroll-mt-16 border-t border-border/70 bg-marca-tenue/40">
+      <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28 lg:w-full lg:py-0 lg:px-8">
         <Revelar className="max-w-3xl">
           <p className="font-mono text-[11px] tracking-[0.16em] text-marca-texto uppercase">04 · Un día en el establo</p>
-          <h2 id="titulo-rutina" className="mt-5 text-4xl leading-[1.02] font-bold tracking-[-0.035em] text-balance text-foreground sm:text-5xl">
+          <h2 id="titulo-rutina" className="mt-5 text-4xl leading-[1.02] font-bold tracking-[-0.035em] text-balance text-foreground sm:text-5xl lg:text-[clamp(2rem,6.4svh,3rem)]">
             Encaja en la ronda que ya haces.
           </h2>
         </Revelar>
 
-        <ol className="relative mt-16 grid list-none gap-10 p-0 md:grid-cols-4 md:gap-6">
+        <ol className="relative mt-16 grid list-none gap-10 p-0 md:grid-cols-4 md:gap-6 lg:mt-[clamp(1.25rem,4.5svh,3.5rem)]">
           <span aria-hidden className="absolute top-6 bottom-6 left-6 w-px bg-(--landing-linea-fuerte) md:top-6 md:right-6 md:bottom-auto md:left-6 md:h-px md:w-auto" />
           {MOMENTOS.map(({ icono: Icono, lugar, texto }, i) => (
             <Revelar como="li" key={lugar} orden={i} className="relative grid grid-cols-[3rem_1fr] gap-5 md:grid-cols-1">
