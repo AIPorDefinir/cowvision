@@ -2,32 +2,17 @@ AWSTemplateFormatVersion: "2010-09-09"
 Description: CowVision, recursos de una sola vez (pila cowvision-arranque)
 
 Parameters:
-  RepositorioGithub:
-    Type: String
-    Default: AIPorDefinir/cowvision
   ProyectoVercel:
     Type: String
     Default: cowvision
-  CrearProveedorGithub:
-    Type: String
-    AllowedValues: ["true", "false"]
   CrearProveedorVercel:
     Type: String
     AllowedValues: ["true", "false"]
 
 Conditions:
-  ConProveedorGithub: !Equals [!Ref CrearProveedorGithub, "true"]
   ConProveedorVercel: !Equals [!Ref CrearProveedorVercel, "true"]
 
 Resources:
-  ProveedorGithub:
-    Type: AWS::IAM::OIDCProvider
-    Condition: ConProveedorGithub
-    Properties:
-      Url: https://token.actions.githubusercontent.com
-      ClientIdList:
-        - sts.amazonaws.com
-
   ProveedorVercel:
     Type: AWS::IAM::OIDCProvider
     Condition: ConProveedorVercel
@@ -35,31 +20,6 @@ Resources:
       Url: https://oidc.vercel.com/novarix
       ClientIdList:
         - https://vercel.com/novarix
-
-  Pesos:
-    Type: AWS::S3::Bucket
-    Properties:
-      BucketName: !Sub cowvision-pesos-${AWS::AccountId}
-      VersioningConfiguration:
-        Status: Enabled
-      PublicAccessBlockConfiguration:
-        BlockPublicAcls: true
-        BlockPublicPolicy: true
-        IgnorePublicAcls: true
-        RestrictPublicBuckets: true
-      OwnershipControls:
-        Rules:
-          - ObjectOwnership: BucketOwnerEnforced
-      BucketEncryption:
-        ServerSideEncryptionConfiguration:
-          - ServerSideEncryptionByDefault:
-              SSEAlgorithm: AES256
-      LifecycleConfiguration:
-        Rules:
-          - Id: versiones-viejas
-            Status: Enabled
-            NoncurrentVersionExpiration:
-              NoncurrentDays: 90
 
   Imagenes:
     Type: AWS::ECR::Repository
@@ -144,67 +104,6 @@ Resources:
                   - ecr:SetRepositoryPolicy
                 Resource: !GetAtt Imagenes.Arn
 
-  RolGithub:
-    Type: AWS::IAM::Role
-    Properties:
-      RoleName: cowvision-github
-      AssumeRolePolicyDocument:
-        Version: "2012-10-17"
-        Statement:
-          - Effect: Allow
-            Principal:
-              Federated: !If
-                - ConProveedorGithub
-                - !Ref ProveedorGithub
-                - !Sub arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
-            Action: sts:AssumeRoleWithWebIdentity
-            Condition:
-              StringEquals:
-                token.actions.githubusercontent.com:aud: sts.amazonaws.com
-                token.actions.githubusercontent.com:sub: !Sub repo:${RepositorioGithub}:ref:refs/heads/main
-      Policies:
-        - PolicyName: cowvision-desplegar
-          PolicyDocument:
-            Version: "2012-10-17"
-            Statement:
-              - Effect: Allow
-                Action: ecr:GetAuthorizationToken
-                Resource: "*"
-              - Effect: Allow
-                Action:
-                  - ecr:BatchCheckLayerAvailability
-                  - ecr:BatchGetImage
-                  - ecr:CompleteLayerUpload
-                  - ecr:DescribeImages
-                  - ecr:GetDownloadUrlForLayer
-                  - ecr:InitiateLayerUpload
-                  - ecr:PutImage
-                  - ecr:UploadLayerPart
-                Resource: !GetAtt Imagenes.Arn
-              - Effect: Allow
-                Action: s3:GetObject
-                Resource: !Sub ${Pesos.Arn}/*
-              - Effect: Allow
-                Action:
-                  - cloudformation:CreateChangeSet
-                  - cloudformation:DescribeChangeSet
-                  - cloudformation:ExecuteChangeSet
-                  - cloudformation:DeleteChangeSet
-                  - cloudformation:DescribeStacks
-                  - cloudformation:DescribeStackEvents
-                Resource: !Sub arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/cowvision-prod/*
-              - Effect: Allow
-                Action:
-                  - cloudformation:ValidateTemplate
-                  - cloudformation:GetTemplateSummary
-                Resource: "*"
-              - Effect: Allow
-                Action: iam:PassRole
-                Resource: !GetAtt RolCloudformation.Arn
-                Condition:
-                  StringEquals:
-                    iam:PassedToService: cloudformation.amazonaws.com
-
   RolVercel:
     Type: AWS::IAM::Role
     Properties:
@@ -234,10 +133,6 @@ Resources:
                 Resource: !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:cowvision-modelo
 
 Outputs:
-  BucketPesos:
-    Value: !Ref Pesos
-  RolGithub:
-    Value: !GetAtt RolGithub.Arn
   RolCloudformation:
     Value: !GetAtt RolCloudformation.Arn
   RolVercel:
