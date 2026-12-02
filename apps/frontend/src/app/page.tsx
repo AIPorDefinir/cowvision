@@ -1,18 +1,28 @@
-import { ComoFunciona } from "@/components/landing/ComoFunciona";
+import { Beneficios } from "@/components/landing/Beneficios";
+import { Cierre } from "@/components/landing/Cierre";
 import { Encabezado } from "@/components/landing/Encabezado";
-import { Heroe } from "@/components/landing/Heroe";
+import { Honestidad } from "@/components/landing/Honestidad";
 import { Pie } from "@/components/landing/Pie";
+import { Portada as Heroe } from "@/components/landing/Portada";
+import { Problema } from "@/components/landing/Problema";
+import { Respuestas } from "@/components/landing/Respuestas";
+import { Rutina } from "@/components/landing/Rutina";
 import { destinoSegunSesion } from "@/components/landing/destino";
 import { contextoDePagina } from "@/lib/sesion";
 
 export default async function Portada() {
   const destino = destinoSegunSesion(Boolean(await contextoDePagina()));
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col overflow-x-clip">
       <Encabezado destino={destino} />
       <main className="flex-1">
         <Heroe destino={destino} />
-        <ComoFunciona />
+        <Problema />
+        <Respuestas />
+        <Beneficios />
+        <Rutina />
+        <Honestidad />
+        <Cierre destino={destino} />
       </main>
       <Pie destino={destino} />
     </div>
