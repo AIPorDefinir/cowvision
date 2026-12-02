@@ -86,7 +86,7 @@ function Complementos({ e }: { e: Evaluacion }) {
         <span>CowVision es un modelo predictivo y puede cometer errores. Confirma los resultados.</span>
       </div>
       <details className="group/tecnico border-t pt-3 text-sm">
-        <summary className="flex min-h-9 w-fit cursor-pointer list-none items-center gap-1 rounded-md font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1 rounded-md font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
           <ChevronRightIcon aria-hidden className="size-4 transition-transform group-open/tecnico:rotate-90 motion-reduce:transition-none" />
           Detalles técnicos
         </summary>
@@ -169,7 +169,7 @@ function Contenido({ e, ejemplo, onReintentar, reintentando }: { e: Evaluacion; 
           </span>
         }
         acciones={
-          <Button variant="outline" size="lg" className="h-10" asChild>
+          <Button variant="outline" size="lg" className="h-11 min-[960px]:h-10" asChild>
             <Link href="/evaluar">
               <PlusIcon data-icon="inline-start" />
               Nueva evaluación
@@ -283,7 +283,7 @@ export function Ficha({ uuid }: { uuid: string }) {
         </span>
         <h1 className="text-xl font-semibold">No encontramos esta evaluación</h1>
         <p className="text-sm text-muted-foreground">Puede que se haya eliminado.</p>
-        <Button size="lg" className="mt-2 h-10" asChild>
+        <Button size="lg" className="mt-2 h-11 min-[960px]:h-10" asChild>
           <Link href="/evaluar">
             <PlusIcon data-icon="inline-start" />
             Nueva evaluación

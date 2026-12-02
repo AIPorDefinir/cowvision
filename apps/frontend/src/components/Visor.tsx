@@ -85,7 +85,7 @@ export function Visor({ fotos, identificador, ejemplo }: { fotos: FotoEvaluacion
             <Button
               variant="outline"
               size="icon"
-              className="absolute top-1/2 left-3 size-10 -translate-y-1/2 rounded-full bg-background/90 shadow-sm disabled:opacity-30"
+              className="absolute top-1/2 left-3 size-10 -translate-y-1/2 rounded-full bg-background/90 shadow-sm disabled:opacity-30 max-[959px]:size-11"
               onClick={() => ir(actual - 1)}
               disabled={actual === 0}
               aria-label="Foto anterior"
@@ -95,7 +95,7 @@ export function Visor({ fotos, identificador, ejemplo }: { fotos: FotoEvaluacion
             <Button
               variant="outline"
               size="icon"
-              className="absolute top-1/2 right-3 size-10 -translate-y-1/2 rounded-full bg-background/90 shadow-sm disabled:opacity-30"
+              className="absolute top-1/2 right-3 size-10 -translate-y-1/2 rounded-full bg-background/90 shadow-sm disabled:opacity-30 max-[959px]:size-11"
               onClick={() => ir(actual + 1)}
               disabled={actual === fotos.length - 1}
               aria-label="Foto siguiente"

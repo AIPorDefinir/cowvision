@@ -122,8 +122,8 @@ export function Proveedor({ nombre, csrf, tutorialVisto, children }: Props) {
             <AlertDialogDescription>{pregunta?.texto}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel size="lg">Cancelar</AlertDialogCancel>
-            <AlertDialogAction size="lg" variant="destructive" onClick={() => responder(true)}>
+            <AlertDialogCancel size="lg" className="h-11 min-[960px]:h-9">Cancelar</AlertDialogCancel>
+            <AlertDialogAction size="lg" variant="destructive" className="h-11 min-[960px]:h-9" onClick={() => responder(true)}>
               <Trash2Icon data-icon="inline-start" />
               Eliminar
             </AlertDialogAction>

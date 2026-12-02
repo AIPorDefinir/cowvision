@@ -1,6 +1,6 @@
 "use client";
 
-import { DumbbellIcon, HistoryIcon, PanelLeftCloseIcon, PlusIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
+import { HistoryIcon, PanelLeftCloseIcon, PlusIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -91,7 +91,7 @@ export function Historial({ onPlegar, onNavegar }: Props) {
             <TooltipContent side="right">Plegar el historial</TooltipContent>
           </Tooltip>
         )}
-        <Button size="lg" className="h-10 flex-1 text-sm font-semibold" asChild>
+        <Button size="lg" className="h-11 flex-1 text-sm font-semibold min-[960px]:h-10" asChild>
           <Link href="/evaluar" onClick={onNavegar}>
             <PlusIcon data-icon="inline-start" />
             Nueva evaluación
@@ -104,10 +104,10 @@ export function Historial({ onPlegar, onNavegar }: Props) {
           <span className="flex-1 pl-1 text-sm" aria-live="polite">
             {n === 0 ? "Ninguna seleccionada" : n === 1 ? "1 seleccionada" : `${n} seleccionadas`}
           </span>
-          <Button variant="ghost" size="sm" className="h-8" onClick={cancelarSeleccion}>
+          <Button variant="ghost" size="sm" className="h-11 px-3 min-[960px]:h-8 min-[960px]:px-2.5" onClick={cancelarSeleccion}>
             Cancelar
           </Button>
-          <Button variant="destructive" size="sm" className="h-8" disabled={n === 0} onClick={borrarSeleccion}>
+          <Button variant="destructive" size="sm" className="h-11 px-3 min-[960px]:h-8 min-[960px]:px-2.5" disabled={n === 0} onClick={borrarSeleccion}>
             <Trash2Icon data-icon="inline-start" />
             Eliminar
           </Button>
@@ -119,13 +119,13 @@ export function Historial({ onPlegar, onNavegar }: Props) {
             Historial
           </h2>
           {historial && historial.length > 0 && (
-            <Button variant="ghost" size="sm" className="h-8 text-muted-foreground" onClick={() => setSeleccionando(true)}>
+            <Button variant="ghost" size="sm" className="h-11 px-3 text-muted-foreground min-[960px]:h-8 min-[960px]:px-2.5" onClick={() => setSeleccionando(true)}>
               Seleccionar
             </Button>
           )}
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" onClick={actualizar} disabled={actualizando} aria-label="Actualizar el historial">
+              <Button variant="ghost" size="icon" className="size-11 text-muted-foreground min-[960px]:size-8" onClick={actualizar} disabled={actualizando} aria-label="Actualizar el historial">
                 <RefreshCwIcon className={cn(actualizando && "animate-spin")} />
               </Button>
             </TooltipTrigger>
@@ -164,7 +164,7 @@ export function Historial({ onPlegar, onNavegar }: Props) {
               <li key={h.uuid} className={cn("group/item relative flex items-center rounded-lg", activo && "bg-marca-suave", seleccionando && marcada && "bg-accent")}>
                 {activo && <span aria-hidden className="absolute inset-y-2 left-0 w-1 rounded-full bg-marca-texto" />}
                 {seleccionando && (
-                  <label className="flex min-h-12 w-10 shrink-0 cursor-pointer items-center justify-center">
+                  <label className="flex min-h-12 w-11 shrink-0 cursor-pointer items-center justify-center">
                     <Checkbox checked={marcada} onCheckedChange={() => alternar(h.uuid)} aria-label={`Seleccionar ${etiqueta}`} className="size-[18px]" />
                   </label>
                 )}
@@ -191,7 +191,7 @@ export function Historial({ onPlegar, onNavegar }: Props) {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="mr-1 size-9 shrink-0 text-muted-foreground hover:bg-error-fondo hover:text-error focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover/item:opacity-100 pointer-fine:group-focus-within/item:opacity-100"
+                        className="mr-1 size-11 shrink-0 text-muted-foreground min-[960px]:size-9 hover:bg-error-fondo hover:text-error focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover/item:opacity-100 pointer-fine:group-focus-within/item:opacity-100"
                         onClick={() => borrarUna(h.uuid, h.identificador)}
                         aria-label={`Eliminar la evaluación de ${etiqueta}`}
                       >
@@ -208,10 +208,6 @@ export function Historial({ onPlegar, onNavegar }: Props) {
       )}
 
       <div className="mt-auto flex flex-col gap-3 border-t px-4 pt-3 pb-4">
-        <Link href="/practica" onClick={onNavegar} className="inline-flex items-center gap-2 text-sm font-medium sm:hidden">
-          <DumbbellIcon aria-hidden className="size-4" />
-          Practicar (demo)
-        </Link>
         <p className="text-xs leading-relaxed text-muted-foreground">Las fotos se guardan reducidas y se borran del servidor 30 días después. El resultado se conserva.</p>
       </div>
     </div>

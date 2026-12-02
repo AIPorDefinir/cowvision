@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpenIcon, CircleHelpIcon, InfoIcon, LogOutIcon, MenuIcon, PanelLeftOpenIcon, PlusIcon, RefreshCwIcon } from "lucide-react";
+import { BookOpenIcon, CircleHelpIcon, DumbbellIcon, HistoryIcon, InfoIcon, LogOutIcon, PanelLeftOpenIcon, PlusIcon, RefreshCwIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -36,6 +36,7 @@ export function Marco({ lateralCerrado, children }: { lateralCerrado: boolean; c
   const [saliendo, setSaliendo] = useState(false);
   const practica = ruta === "/practica";
   const manual = ruta === "/manual";
+  const historialActivo = abiertoMovil || ruta.startsWith("/evaluaciones/");
 
   function plegar(valor: boolean) {
     setCerrado(valor);
@@ -54,6 +55,13 @@ export function Marco({ lateralCerrado, children }: { lateralCerrado: boolean; c
       activo ? "bg-marca-suave font-semibold text-marca-texto hover:text-marca-texto" : "text-muted-foreground hover:bg-muted hover:text-foreground",
     );
 
+  const pestana = (activo: boolean) =>
+    cn(
+      "relative flex h-full w-full flex-col items-center justify-center gap-1 text-xs no-underline [@media(max-height:30rem)]:flex-row [@media(max-height:30rem)]:gap-2 [@media(max-height:30rem)]:text-sm",
+      activo ? "font-semibold text-marca-texto hover:text-marca-texto" : "font-medium text-muted-foreground hover:text-foreground",
+    );
+  const indicador = <span aria-hidden className="absolute inset-x-6 top-0 h-1 rounded-b-full bg-marca-texto" />;
+
   return (
     <>
       <a
@@ -63,22 +71,11 @@ export function Marco({ lateralCerrado, children }: { lateralCerrado: boolean; c
         Saltar al contenido
       </a>
       <div className="flex min-h-dvh flex-col">
-        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-1 border-b bg-background/95 px-2 backdrop-blur supports-backdrop-filter:bg-background/80 sm:gap-2 sm:px-4">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-10 min-[960px]:hidden"
-            onClick={() => setAbiertoMovil(true)}
-            aria-label="Abrir el historial"
-            aria-expanded={abiertoMovil}
-            aria-controls="historial-movil"
-          >
-            <MenuIcon className="size-5" />
-          </Button>
-          <Link href="/evaluar" className="flex items-center gap-2 rounded-md text-base font-bold tracking-tight text-foreground no-underline hover:text-foreground sm:text-lg [&_svg]:size-7">
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-1 border-b bg-background/95 px-3 backdrop-blur supports-backdrop-filter:bg-background/80 sm:gap-2 sm:px-4 [@media(max-height:30rem)]:static">
+          <Link href="/evaluar" className="flex min-h-11 items-center gap-2 rounded-md text-base font-bold tracking-tight text-foreground no-underline hover:text-foreground sm:text-lg [&_svg]:size-7">
             <Marca />
           </Link>
-          <nav aria-label="Modos" className="ml-2 hidden items-center gap-1 sm:flex min-[960px]:ml-4">
+          <nav aria-label="Modos" className="ml-4 hidden items-center gap-1 min-[960px]:flex">
             <Link href="/evaluar" className={modo(!practica && !manual)} aria-current={!practica && !manual ? "page" : undefined}>
               Evaluar
             </Link>
@@ -91,7 +88,7 @@ export function Marco({ lateralCerrado, children }: { lateralCerrado: boolean; c
           <CambiarTema />
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="ghost" className="h-10 px-2.5 text-sm" onClick={() => abrirTutorial(true)} aria-label="Ver el tutorial">
+              <Button variant="ghost" className="h-11 px-3 text-sm min-[960px]:h-10 min-[960px]:px-2.5" onClick={() => abrirTutorial(true)} aria-label="Ver el tutorial">
                 <CircleHelpIcon className="size-5" />
                 <span className="hidden lg:inline">Tutorial</span>
               </Button>
@@ -100,7 +97,7 @@ export function Marco({ lateralCerrado, children }: { lateralCerrado: boolean; c
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="ghost" className={cn("h-10 px-2.5 text-sm", manual && "bg-muted")} asChild>
+              <Button variant="ghost" className={cn("hidden h-10 px-2.5 text-sm min-[960px]:inline-flex", manual && "bg-muted")} asChild>
                 <Link href="/manual" aria-label="Abrir el manual" aria-current={manual ? "page" : undefined} className="text-foreground no-underline hover:text-foreground">
                   <BookOpenIcon className="size-5" />
                   <span className="hidden lg:inline">Manual</span>
@@ -111,7 +108,7 @@ export function Marco({ lateralCerrado, children }: { lateralCerrado: boolean; c
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" className="h-10 px-2.5 text-sm" onClick={salir} disabled={saliendo} aria-label="Cerrar sesión">
+              <Button variant="outline" className="h-11 px-3 text-sm min-[960px]:h-10 min-[960px]:px-2.5" onClick={salir} disabled={saliendo} aria-label="Cerrar sesión">
                 <LogOutIcon className="size-5" />
                 <span className="hidden lg:inline">Salir</span>
               </Button>
@@ -160,20 +157,20 @@ export function Marco({ lateralCerrado, children }: { lateralCerrado: boolean; c
           </aside>
 
           <Sheet open={abiertoMovil} onOpenChange={setAbiertoMovil}>
-            <SheetContent id="historial-movil" side="left" showCloseButton={false} className="w-[min(320px,88vw)] gap-0 overflow-y-auto bg-sidebar p-0">
+            <SheetContent id="historial-movil" side="bottom" showCloseButton={false} onOpenAutoFocus={(e) => e.preventDefault()} className="max-h-[85dvh] gap-0 overflow-y-auto rounded-t-2xl bg-sidebar p-0 pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]">
               <SheetTitle className="sr-only">Historial</SheetTitle>
               <SheetDescription className="sr-only">Tus evaluaciones, de la más reciente a la más vieja.</SheetDescription>
               <Historial onNavegar={() => setAbiertoMovil(false)} />
             </SheetContent>
           </Sheet>
 
-          <main id="principal" tabIndex={-1} className="min-w-0 flex-1 px-4 pt-5 pb-12 outline-none sm:px-6 min-[960px]:px-8 min-[960px]:pt-6">
+          <main id="principal" tabIndex={-1} className="min-w-0 flex-1 px-4 pt-5 pb-[calc(env(safe-area-inset-bottom)+7rem)] outline-none sm:px-6 min-[960px]:px-8 min-[960px]:pt-6 min-[960px]:pb-12">
             <div className="mx-auto w-full max-w-5xl">
               {!manual && (
                 <div role="note" className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border bg-sidebar px-3.5 py-2.5 text-sm text-muted-foreground">
                   <InfoIcon aria-hidden className="size-4 shrink-0" />
                   <span className="min-w-0 flex-1 basis-56">Antes de tu primera evaluación, revisa en el manual cómo tomar las fotos y cómo leer el resultado.</span>
-                  <Link href="/manual" className="ml-7 font-semibold whitespace-nowrap sm:ml-0">
+                  <Link href="/manual" className="-my-3 ml-7 inline-flex min-h-11 items-center font-semibold whitespace-nowrap sm:ml-0">
                     Abrir el manual
                   </Link>
                 </div>
@@ -183,6 +180,47 @@ export function Marco({ lateralCerrado, children }: { lateralCerrado: boolean; c
           </main>
         </div>
       </div>
+      <nav
+        aria-label="Navegación"
+        className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] backdrop-blur supports-backdrop-filter:bg-background/80 min-[960px]:hidden"
+      >
+        <ul className="mx-auto grid h-16 max-w-lg grid-cols-4 [@media(max-height:30rem)]:h-12">
+          <li>
+            <Link href="/evaluar" className={pestana(ruta === "/evaluar")} aria-current={ruta === "/evaluar" ? "page" : undefined}>
+              {ruta === "/evaluar" && indicador}
+              <PlusIcon aria-hidden className="size-5" />
+              Evaluar
+            </Link>
+          </li>
+          <li>
+            <button
+              type="button"
+              className={pestana(historialActivo)}
+              onClick={() => setAbiertoMovil(true)}
+              aria-expanded={abiertoMovil}
+              aria-controls="historial-movil"
+            >
+              {historialActivo && indicador}
+              <HistoryIcon aria-hidden className="size-5" />
+              Historial
+            </button>
+          </li>
+          <li>
+            <Link href="/practica" className={pestana(practica)} aria-current={practica ? "page" : undefined}>
+              {practica && indicador}
+              <DumbbellIcon aria-hidden className="size-5" />
+              Practicar
+            </Link>
+          </li>
+          <li>
+            <Link href="/manual" className={pestana(manual)} aria-current={manual ? "page" : undefined}>
+              {manual && indicador}
+              <BookOpenIcon aria-hidden className="size-5" />
+              Manual
+            </Link>
+          </li>
+        </ul>
+      </nav>
       <Tutorial />
     </>
   );

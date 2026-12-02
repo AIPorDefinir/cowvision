@@ -119,7 +119,7 @@ export function FormularioEntrar({ destino }: { destino: string }) {
               <Label htmlFor="usuario" className="text-sm font-semibold">Usuario</Label>
               <Input
                 id="usuario"
-                className="h-11 px-3"
+                className="h-11 px-3 md:text-base"
                 autoComplete="username"
                 autoCapitalize="none"
                 spellCheck={false}
@@ -136,7 +136,7 @@ export function FormularioEntrar({ destino }: { destino: string }) {
                 <Input
                   id="contrasena"
                   type={verContrasena ? "text" : "password"}
-                  className="h-11 pr-12 pl-3"
+                  className="h-11 pr-12 pl-3 md:text-base"
                   autoComplete="current-password"
                   required
                   value={contrasena}
@@ -146,7 +146,7 @@ export function FormularioEntrar({ destino }: { destino: string }) {
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="absolute top-1/2 right-1 size-9 -translate-y-1/2 text-muted-foreground"
+                  className="absolute top-1/2 right-0 size-11 -translate-y-1/2 text-muted-foreground"
                   aria-label={verContrasena ? "Ocultar contraseña" : "Mostrar contraseña"}
                   aria-pressed={verContrasena}
                   aria-controls="contrasena"
