@@ -47,7 +47,7 @@ function Contenido({ e, ejemplo, onReintentar, reintentando }: { e: Evaluacion; 
                 ))}
                 <div className="advertencia" role="note">
                   <Icono nombre="alerta" />
-                  <span>AITutsipink es un modelo predictivo y puede cometer errores. Confirma los resultados.</span>
+                  <span>CowVision es un modelo predictivo y puede cometer errores. Confirma los resultados.</span>
                 </div>
                 <details className="tecnico">
                   <summary>Detalles técnicos</summary>

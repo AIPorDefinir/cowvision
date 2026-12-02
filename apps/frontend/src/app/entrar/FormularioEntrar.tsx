@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Marca } from "@/components/Marca";
 import { useState, type FormEvent } from "react";
 
 export function FormularioEntrar({ destino }: { destino: string }) {
@@ -30,7 +31,7 @@ export function FormularioEntrar({ destino }: { destino: string }) {
   return (
     <main className="pagina-simple">
       <form className="caja" onSubmit={entrar}>
-        <Link className="caja__marca" href="/">AITutsipink</Link>
+        <Link className="caja__marca" href="/"><Marca /></Link>
         <p className="subtitulo">Inicia sesión para estimar la condición corporal de tus vacas.</p>
         {mensaje && <div className="mensaje mensaje--error" role="alert">{mensaje}</div>}
         <div className="campo-grupo">
