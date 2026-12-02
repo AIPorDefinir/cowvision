@@ -39,4 +39,7 @@ export const config = {
     return process.env.MODELO_TOKEN ?? "";
   },
   modeloRolArn: process.env.MODELO_ROLE_ARN ?? "",
+  ecsRegion: process.env.ECS_REGION ?? "",
+  ecsCluster: process.env.ECS_CLUSTER ?? "",
+  ecsServicio: process.env.ECS_SERVICE ?? "",
 };

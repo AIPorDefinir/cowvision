@@ -3,13 +3,22 @@
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { notFound } from "next/navigation";
+import { tokenOidcVercel } from "@/lib/aws";
+import { config } from "@/lib/config";
 import { hashear } from "@/lib/contrasena";
 import { consulta } from "@/lib/db";
+import { encenderModelo, estadoModelo, type EstadoModelo } from "@/lib/ecs";
 import { administradorDePagina, esAdministrador } from "@/lib/sesion";
 
 export interface ResultadoCrear {
   error?: string;
   creado?: { usuario: string; nombre: string; contrasena?: string };
+}
+
+export interface EstadoPanelModelo {
+  estado: EstadoModelo;
+  enCurso: number;
+  error?: string;
 }
 
 const MINIMO_CONTRASENA = 10;
@@ -37,4 +46,33 @@ export async function crearUsuario(_anterior: ResultadoCrear, datos: FormData): 
   if (!fila) return { error: "Ya existe una cuenta con ese usuario." };
   revalidatePath("/admin");
   return { creado: { usuario, nombre, contrasena: generar ? contrasena : undefined } };
+}
+
+async function leerModelo(oidc: string | undefined): Promise<EstadoPanelModelo> {
+  const [estado, [{ cuantas }]] = await Promise.all([
+    estadoModelo(oidc),
+    consulta<{ cuantas: number }>(
+      `SELECT count(*)::int AS cuantas FROM evaluaciones
+       WHERE estado = 'pendiente' AND COALESCE(iniciado_en, creado_en) >= now() - make_interval(mins => $1)`,
+      [config.minutosMaxProceso],
+    ),
+  ]);
+  return { estado, enCurso: cuantas };
+}
+
+export async function consultarModelo(): Promise<EstadoPanelModelo> {
+  if (!(await administradorDePagina())) notFound();
+  return leerModelo(tokenOidcVercel());
+}
+
+export async function cambiarModelo(encender: boolean): Promise<EstadoPanelModelo> {
+  if (!(await administradorDePagina())) notFound();
+  const oidc = tokenOidcVercel();
+  try {
+    await encenderModelo(encender === true, oidc);
+  } catch (e) {
+    console.error("No se pudo cambiar el estado del modelo:", e instanceof Error ? e.message : e);
+    return { ...(await leerModelo(oidc)), error: "No se pudo cambiar el estado del modelo. Inténtalo de nuevo." };
+  }
+  return leerModelo(oidc);
 }

@@ -6,6 +6,8 @@ import { Marca } from "@/components/Marca";
 import { EncabezadoPagina } from "@/components/Pagina";
 import { consulta } from "@/lib/db";
 import { administradorDePagina, esAdministrador } from "@/lib/sesion";
+import { consultarModelo } from "./acciones";
+import { PanelModelo } from "./PanelModelo";
 import { PanelUsuarios, type FilaUsuario } from "./PanelUsuarios";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -40,6 +42,7 @@ export default async function Admin() {
           titulo="Cuentas de usuario"
           descripcion="Crea cuentas para entrar a CowVision. Las cuentas nuevas no tienen permisos de administración."
         />
+        <PanelModelo inicial={await consultarModelo()} />
         <PanelUsuarios usuarios={usuarios} />
       </div>
     </main>
