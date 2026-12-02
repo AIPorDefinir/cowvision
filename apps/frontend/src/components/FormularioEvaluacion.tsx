@@ -40,7 +40,7 @@ import { SelectorBcs } from "./SelectorBcs";
 const LADO_MAX = 1024;
 const BYTES_MAX = 20 * 1048576;
 const SIN_ARCHIVOS: File[] = [];
-const ACEPTADOS = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif", ".heic", ".heif"];
+const ACEPTADOS = ["image/*", ".heic", ".heif"];
 
 interface Foto {
   clave: string;
@@ -226,7 +226,7 @@ function TarjetaFoto({ foto, onQuitar }: { foto: Foto; onQuitar: () => void }) {
           size="icon"
           onClick={onQuitar}
           aria-label={foto.estado === "subiendo" ? `Cancelar la subida de ${foto.nombre}` : `Quitar ${foto.nombre}`}
-          className="absolute top-1.5 right-1.5 size-10 rounded-full bg-background/85 shadow-sm backdrop-blur hover:bg-background"
+          className="absolute top-1.5 right-1.5 size-11 rounded-full bg-background/85 shadow-sm backdrop-blur hover:bg-background"
         >
           <XIcon aria-hidden className="size-4.5" />
         </Button>
@@ -495,7 +495,7 @@ export function FormularioEvaluacion() {
                   onChange={(e) => setIdentificador(e.target.value)}
                   disabled={enviando}
                   required
-                  className="h-11 pl-9 text-base"
+                  className="h-11 pl-9 text-base md:text-base"
                 />
               </div>
               <span className="text-xs text-muted-foreground tabular-nums">{identificador.length} de 30 caracteres</span>
@@ -659,7 +659,7 @@ export function FormularioEvaluacion() {
         </aside>
       </div>
 
-      <div className="sticky bottom-0 z-20 -mx-4 mt-6 border-t bg-background/95 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] backdrop-blur supports-backdrop-filter:bg-background/80 sm:-mx-6 sm:px-6 min-[960px]:-mx-8 min-[960px]:px-8 @4xl:hidden">
+      <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+4rem)] z-20 -mx-4 mt-6 border-t bg-background/95 px-4 pt-3 pb-3 backdrop-blur [@media(max-height:30rem)]:bottom-[calc(env(safe-area-inset-bottom)+3rem)] min-[960px]:bottom-0 min-[960px]:pb-[calc(env(safe-area-inset-bottom)+0.75rem)] supports-backdrop-filter:bg-background/80 sm:-mx-6 sm:px-6 min-[960px]:-mx-8 min-[960px]:px-8 @4xl:hidden">
         <div className="flex flex-col gap-2 min-[480px]:flex-row min-[480px]:items-center">
           <p aria-hidden className="flex min-w-0 flex-1 items-start gap-1.5 text-sm text-muted-foreground">
             {listoParaEnviar ? (

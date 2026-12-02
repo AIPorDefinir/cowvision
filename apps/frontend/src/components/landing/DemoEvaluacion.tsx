@@ -121,7 +121,7 @@ export function DemoEvaluacion({ className }: { className?: string }) {
         </CardTitle>
         <Button
           variant="ghost"
-          className="ml-auto h-8 px-2.5 text-xs text-(--texto-2) motion-reduce:hidden"
+          className="ml-auto h-11 px-3 text-xs lg:h-8 lg:px-2.5 text-(--texto-2) motion-reduce:hidden"
           onClick={() => setPausado((p) => !p)}
         >
           {pausado ? <PlayIcon aria-hidden data-icon="inline-start" /> : <PauseIcon aria-hidden data-icon="inline-start" />}

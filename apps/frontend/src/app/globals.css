@@ -272,6 +272,8 @@
     @apply bg-background text-foreground;
     font-size: 15px;
     line-height: 1.5;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
   }
   button:not(:disabled), [role="button"]:not(:disabled) {
     cursor: pointer;
@@ -343,7 +345,7 @@
   .boton-icono--quitar .ic { width: 16px; height: 16px; stroke-width: 2; }
   .boton-icono--quitar:hover { background: var(--peligro-suave); color: var(--diferente-texto); }
 
-  .app { min-height: 100vh; display: flex; flex-direction: column; }
+  .app { min-height: 100dvh; display: flex; flex-direction: column; }
   .encabezado {
     position: sticky; top: 0; z-index: 30; height: var(--alto-encabezado); flex-shrink: 0;
     display: flex; align-items: center; gap: 8px; padding: 0 16px;
@@ -371,7 +373,7 @@
 
   .lateral {
     width: var(--ancho-lateral); flex-shrink: 0; position: sticky; top: var(--alto-encabezado);
-    height: calc(100vh - var(--alto-encabezado)); overflow-y: auto;
+    height: calc(100dvh - var(--alto-encabezado)); overflow-y: auto;
     overflow-x: hidden; border-right: 1px solid var(--borde); background: var(--fondo-lateral);
   }
   .lateral__riel { display: none; }
@@ -640,7 +642,7 @@
   .tutorial__punto--actual { width: 18px; background: var(--marca-texto); }
   .tutorial__botones { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-  .pagina-simple { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; background: var(--fondo-lateral); }
+  .pagina-simple { min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; background: var(--fondo-lateral); }
   .caja { width: 100%; max-width: 400px; padding: 32px 28px; border: 1px solid var(--borde); border-radius: var(--radio-grande); background: var(--fondo); display: flex; flex-direction: column; gap: 4px; }
   .caja__marca { display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; font-size: 22px; font-weight: 700; letter-spacing: -.01em; margin-bottom: 4px; color: var(--texto); text-decoration: none; }
   .caja__marca .marca__logo { width: 36px; height: 36px; }

@@ -127,7 +127,7 @@ export default function Manual() {
             <ol className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6">
               {SECCIONES.map(({ id, titulo }) => (
                 <li key={id} className="shrink-0">
-                  <a href={`#${id}`} className="inline-flex h-9 items-center rounded-full border bg-card px-3.5 text-sm text-(--texto-2) no-underline hover:bg-muted hover:text-foreground">
+                  <a href={`#${id}`} className="inline-flex h-11 items-center rounded-full border bg-card px-3.5 text-sm text-(--texto-2) no-underline hover:bg-muted hover:text-foreground">
                     {titulo}
                   </a>
                 </li>

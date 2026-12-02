@@ -43,7 +43,7 @@ export function Tutorial() {
             Paso {paso + 1} de {PASOS.length}
           </span>
           <DialogClose asChild>
-            <Button variant="ghost" size="icon" className="absolute top-2 right-2 size-9" aria-label="Cerrar el tutorial">
+            <Button variant="ghost" size="icon" className="absolute top-1 right-1 size-11 min-[960px]:top-2 min-[960px]:right-2 min-[960px]:size-9" aria-label="Cerrar el tutorial">
               <XIcon />
             </Button>
           </DialogClose>
@@ -61,29 +61,29 @@ export function Tutorial() {
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2 border-t bg-muted/50 px-4 py-3">
-          <Button variant="ghost" size="lg" onClick={cerrar}>
+          <Button variant="ghost" size="lg" className="h-11 min-[960px]:h-9" onClick={cerrar}>
             Saltar
           </Button>
           <span className="flex-1" />
           {paso > 0 && (
-            <Button variant="outline" size="lg" onClick={() => setPaso(paso - 1)}>
+            <Button variant="outline" size="lg" className="h-11 min-[960px]:h-9" onClick={() => setPaso(paso - 1)}>
               <ArrowLeftIcon data-icon="inline-start" />
               Anterior
             </Button>
           )}
           {ultimo ? (
             <>
-              <Button variant="outline" size="lg" asChild>
+              <Button variant="outline" size="lg" className="h-11 min-[960px]:h-9" asChild>
                 <Link href="/ejemplo" onClick={cerrar}>
                   Ver ejemplo
                 </Link>
               </Button>
-              <Button size="lg" onClick={cerrar}>
+              <Button size="lg" className="h-11 min-[960px]:h-9" onClick={cerrar}>
                 Empezar
               </Button>
             </>
           ) : (
-            <Button size="lg" onClick={() => setPaso(paso + 1)} autoFocus>
+            <Button size="lg" className="h-11 min-[960px]:h-9" onClick={() => setPaso(paso + 1)} autoFocus>
               Siguiente
               <ArrowRightIcon data-icon="inline-end" />
             </Button>

@@ -13,7 +13,7 @@ export default function ErrorPagina({ reset }: { error: Error; reset: () => void
     <main className="relative flex min-h-dvh flex-col overflow-hidden bg-background px-4">
       <LogoCowVision className="pointer-events-none absolute -bottom-20 left-1/2 w-[44rem] max-w-none -translate-x-1/2 text-marca/[0.05]" />
       <header className="relative flex justify-center pt-8">
-        <Link href="/" className="inline-flex items-center gap-2 rounded-lg text-lg font-bold tracking-tight text-foreground hover:text-foreground">
+        <Link href="/" className="inline-flex min-h-11 items-center gap-2 rounded-lg text-lg font-bold tracking-tight text-foreground hover:text-foreground">
           <Marca />
         </Link>
       </header>
