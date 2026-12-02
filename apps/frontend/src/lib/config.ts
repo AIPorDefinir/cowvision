@@ -38,9 +38,5 @@ export const config = {
   get modeloToken() {
     return process.env.MODELO_TOKEN ?? "";
   },
-  get modeloAws() {
-    const llave = process.env.MODELO_AWS_ACCESS_KEY_ID;
-    const secreto = process.env.MODELO_AWS_SECRET_ACCESS_KEY;
-    return llave && secreto ? { llave, secreto } : null;
-  },
+  modeloRolArn: process.env.MODELO_ROLE_ARN ?? "",
 };

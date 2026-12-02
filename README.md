@@ -40,15 +40,10 @@ curl localhost:9000/2015-03-31/functions/function/invocations \
 
 ## Producción
 
-La web corre en Vercel (raíz `apps/frontend`) con Postgres en Neon. `migrar` y `semilla` usan `DATABASE_URL_UNPOOLED` si existe y la app usa `DATABASE_URL` con el pooler. Para correrlas contra Neon, con la CLI de Vercel enlazada al proyecto:
+Todo se despliega desde GitHub al hacer push a `main`.
 
-```bash
-vercel env pull ~/.cowvision-produccion.env --environment=production --cwd apps/frontend
-node --env-file=$HOME/.cowvision-produccion.env apps/frontend/scripts/migrar.mts
-read -rs SEMILLA_CONTRASENA && export SEMILLA_CONTRASENA
-node --env-file=$HOME/.cowvision-produccion.env apps/frontend/scripts/semilla.mts
-rm ~/.cowvision-produccion.env
-```
+La web corre en Vercel (raíz `apps/frontend`) con Postgres en Neon y fotos en Vercel Blob privado. Antes de `next build`, `scripts/preparar.mts` aplica el esquema con `DATABASE_URL_UNPOOLED` y crea la cuenta semilla solo si `SEMILLA_CONTRASENA` está definida y la cuenta no existe; sin `DATABASE_URL_UNPOOLED` no toca ninguna base. La app usa `DATABASE_URL` con el pooler.
 
-La Lambda se despliega en la cuenta 814777258996, región mx-central-1, junto al demo pero con nombres propios: pila `cowvision-prod`, función y grupo de logs `cowvision-modelo`, repositorio ECR `cowvision-modelo` y usuario IAM `cowvision-vercel`. Es una imagen arm64 con los pesos dentro. mx-central-1 no tiene URLs de función, así que Vercel llama a la API Invoke de Lambda firmada con SigV4 usando una llave de `cowvision-vercel`, que solo puede invocar esa función; la Lambda además exige `MODELO_TOKEN`. Se despliega con `AWS_PROFILE=... MODELO_TOKEN=... infra/desplegar.sh`, y la URL que imprime va a `MODELO_URL` en Vercel.
+La Lambda vive en la cuenta 814777258996, región mx-central-1, con nombres `cowvision-*` y sin tocar la pila `aitutsipink`. `.github/workflows/lambda.yml` corre cuando cambian `apps/lambda` o `infra/template.yaml`: asume el rol `cowvision-github` por OIDC, baja `modelo5_bcs.keras` del bucket privado `cowvision-pesos-814777258996` y el segmentador público con `pesos.sh`, sube la imagen arm64 a ECR (`cowvision-modelo`) y despliega `infra/template.yaml` como la pila `cowvision-prod` con el rol `cowvision-cloudformation`. Los recursos de una sola vez (proveedores OIDC, roles, bucket y repositorio) están en `infra/arranque.yaml`, que se aplica a mano como la pila `cowvision-arranque`.
 
+mx-central-1 no tiene URLs de función, así que Vercel llama a la API Invoke de Lambda: cambia su token OIDC por credenciales temporales del rol `cowvision-vercel` (`MODELO_ROLE_ARN`), firma con SigV4 y además manda `MODELO_TOKEN`. `MODELO_URL` es `https://lambda.mx-central-1.amazonaws.com/2015-03-31/functions/cowvision-modelo/invocations`.

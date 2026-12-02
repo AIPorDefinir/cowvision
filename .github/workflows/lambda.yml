@@ -1,0 +1,67 @@
+name: Lambda del modelo
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/lambda/**
+      - infra/template.yaml
+      - .github/workflows/lambda.yml
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: cowvision-lambda
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: mx-central-1
+  CUENTA: "814777258996"
+  PILA: cowvision-prod
+  REPOSITORIO: cowvision-modelo
+
+jobs:
+  desplegar:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
+        with:
+          role-to-assume: arn:aws:iam::${{ env.CUENTA }}:role/cowvision-github
+          aws-region: ${{ env.AWS_REGION }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783
+
+      - name: Pesos del modelo
+        run: |
+          mkdir -p apps/lambda/modelo
+          aws s3 cp "s3://cowvision-pesos-$CUENTA/modelo5_bcs.keras" apps/lambda/modelo/modelo5_bcs.keras --only-show-errors
+          apps/lambda/scripts/pesos.sh
+
+      - name: Imagen arm64
+        env:
+          IMAGEN: ${{ steps.ecr.outputs.registry }}/${{ env.REPOSITORIO }}:${{ github.sha }}
+        run: |
+          docker buildx build --platform linux/arm64 --provenance=false --push -t "$IMAGEN" apps/lambda
+          echo "IMAGEN=$IMAGEN" >> "$GITHUB_ENV"
+
+      - name: Pila cowvision-prod
+        env:
+          MODELO_TOKEN: ${{ secrets.MODELO_TOKEN }}
+        run: |
+          aws cloudformation deploy \
+            --stack-name "$PILA" \
+            --template-file infra/template.yaml \
+            --role-arn "arn:aws:iam::$CUENTA:role/cowvision-cloudformation" \
+            --capabilities CAPABILITY_NAMED_IAM \
+            --no-fail-on-empty-changeset \
+            --parameter-overrides "ImagenUri=$IMAGEN" "ModeloToken=$MODELO_TOKEN"
+          aws cloudformation describe-stacks --stack-name "$PILA" \
+            --query "Stacks[0].Outputs[?OutputKey=='ModeloUrl'].OutputValue" --output text

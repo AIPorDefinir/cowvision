@@ -1,8 +1,10 @@
 AWSTemplateFormatVersion: "2010-09-09"
-Transform: AWS::Serverless-2016-10-31
-Description: CowVision, Lambda del Modelo 5 invocada desde Vercel con IAM
+Description: CowVision, Lambda del Modelo 5 (pila cowvision-prod)
 
 Parameters:
+  ImagenUri:
+    Type: String
+    AllowedPattern: ^[0-9]+\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com/cowvision-modelo[@:].+$
   ModeloToken:
     Type: String
     NoEcho: true
@@ -15,47 +17,53 @@ Parameters:
     Default: 280
 
 Resources:
-  Modelo:
-    Type: AWS::Serverless::Function
-    Properties:
-      FunctionName: cowvision-modelo
-      PackageType: Image
-      Architectures:
-        - arm64
-      MemorySize: !Ref Memoria
-      Timeout: !Ref TiempoLimite
-      Environment:
-        Variables:
-          MODELO_TOKEN: !Ref ModeloToken
-          PREDICTOR: keras
-      LoggingConfig:
-        LogGroup: !Ref Registros
-    Metadata:
-      DockerContext: ../apps/lambda
-      Dockerfile: Dockerfile
-      DockerTag: modelo5
-
   Registros:
     Type: AWS::Logs::LogGroup
     Properties:
       LogGroupName: cowvision-modelo
       RetentionInDays: 14
 
-  UsuarioVercel:
-    Type: AWS::IAM::User
+  RolModelo:
+    Type: AWS::IAM::Role
     Properties:
-      UserName: cowvision-vercel
+      RoleName: cowvision-modelo-rol
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
       Policies:
-        - PolicyName: cowvision-invocar-modelo
+        - PolicyName: cowvision-modelo-logs
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
               - Effect: Allow
-                Action: lambda:InvokeFunction
-                Resource: !GetAtt Modelo.Arn
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !Sub ${Registros.Arn}:*
+
+  Modelo:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: cowvision-modelo
+      PackageType: Image
+      Code:
+        ImageUri: !Ref ImagenUri
+      Architectures:
+        - arm64
+      MemorySize: !Ref Memoria
+      Timeout: !Ref TiempoLimite
+      Role: !GetAtt RolModelo.Arn
+      Environment:
+        Variables:
+          MODELO_TOKEN: !Ref ModeloToken
+          PREDICTOR: keras
+      LoggingConfig:
+        LogGroup: !Ref Registros
 
 Outputs:
   ModeloUrl:
     Value: !Sub https://lambda.${AWS::Region}.amazonaws.com/2015-03-31/functions/${Modelo}/invocations
-  UsuarioVercel:
-    Value: !Ref UsuarioVercel

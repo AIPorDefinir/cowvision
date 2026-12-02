@@ -13,6 +13,7 @@ import {
   type ResumenEvaluacion,
 } from "@aitutsipink/contrato";
 import { almacen } from "./almacen";
+import { tokenOidcVercel } from "./aws";
 import { config } from "./config";
 import { consulta, transaccion } from "./db";
 import { procesar as procesarImagen } from "./imagenes";
@@ -175,7 +176,8 @@ export async function crear(usuarioId: string, datos: Partial<NuevaEvaluacion>):
 const cola = globalThis as typeof globalThis & { __colaAnalisis?: Promise<void> };
 
 function despachar(evaluacionId: string) {
-  const turno = (cola.__colaAnalisis ?? Promise.resolve()).then(() => procesar(evaluacionId)).catch(() => {});
+  const oidc = tokenOidcVercel();
+  const turno = (cola.__colaAnalisis ?? Promise.resolve()).then(() => procesar(evaluacionId, oidc)).catch(() => {});
   cola.__colaAnalisis = turno;
   after(() => turno);
 }
@@ -187,7 +189,7 @@ async function marcarError(evaluacionId: string, mensaje: string, codigo: Codigo
   );
 }
 
-async function procesar(evaluacionId: string) {
+async function procesar(evaluacionId: string, oidc: string | undefined) {
   const [tomada] = await consulta<{ bcs_esperado: number }>(
     `UPDATE evaluaciones SET iniciado_en = now()
      WHERE id = $1 AND estado = 'pendiente' AND iniciado_en IS NULL RETURNING bcs_esperado`,
@@ -200,7 +202,7 @@ async function procesar(evaluacionId: string) {
       await marcarError(evaluacionId, "Las fotos de esta evaluación ya no están disponibles.", "modelo");
       return;
     }
-    const resultado = await predecir(fotos.map((f) => f.archivo!));
+    const resultado = await predecir(fotos.map((f) => f.archivo!), oidc);
     const diferencia = Math.round((resultado.bcs - tomada.bcs_esperado) * 10000) / 10000;
     await consulta(
       `UPDATE evaluaciones SET bcs_modelo = $2, diferencia = $3, etiqueta = $4, probabilidades = $5, lectura = $6,

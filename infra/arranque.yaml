@@ -1,0 +1,244 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: CowVision, recursos de una sola vez (pila cowvision-arranque)
+
+Parameters:
+  RepositorioGithub:
+    Type: String
+    Default: AIPorDefinir/cowvision
+  ProyectoVercel:
+    Type: String
+    Default: cowvision
+  CrearProveedorGithub:
+    Type: String
+    AllowedValues: ["true", "false"]
+  CrearProveedorVercel:
+    Type: String
+    AllowedValues: ["true", "false"]
+
+Conditions:
+  ConProveedorGithub: !Equals [!Ref CrearProveedorGithub, "true"]
+  ConProveedorVercel: !Equals [!Ref CrearProveedorVercel, "true"]
+
+Resources:
+  ProveedorGithub:
+    Type: AWS::IAM::OIDCProvider
+    Condition: ConProveedorGithub
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList:
+        - sts.amazonaws.com
+
+  ProveedorVercel:
+    Type: AWS::IAM::OIDCProvider
+    Condition: ConProveedorVercel
+    Properties:
+      Url: https://oidc.vercel.com/novarix
+      ClientIdList:
+        - https://vercel.com/novarix
+
+  Pesos:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub cowvision-pesos-${AWS::AccountId}
+      VersioningConfiguration:
+        Status: Enabled
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      LifecycleConfiguration:
+        Rules:
+          - Id: versiones-viejas
+            Status: Enabled
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 90
+
+  Imagenes:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: cowvision-modelo
+      ImageScanningConfiguration:
+        ScanOnPush: true
+      LifecyclePolicy:
+        LifecyclePolicyText: '{"rules":[{"rulePriority":1,"selection":{"tagStatus":"any","countType":"imageCountMoreThan","countNumber":3},"action":{"type":"expire"}}]}'
+      RepositoryPolicyText:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: LambdaLeeImagen
+            Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action:
+              - ecr:BatchGetImage
+              - ecr:GetDownloadUrlForLayer
+            Condition:
+              StringLike:
+                aws:sourceArn: !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:cowvision-*
+
+  RolCloudformation:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: cowvision-cloudformation
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: cloudformation.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: cowvision-pila-prod
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: lambda:*
+                Resource: !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:cowvision-*
+              - Effect: Allow
+                Action:
+                  - iam:CreateRole
+                  - iam:DeleteRole
+                  - iam:GetRole
+                  - iam:UpdateRole
+                  - iam:UpdateAssumeRolePolicy
+                  - iam:PutRolePolicy
+                  - iam:GetRolePolicy
+                  - iam:DeleteRolePolicy
+                  - iam:ListRolePolicies
+                  - iam:ListAttachedRolePolicies
+                  - iam:TagRole
+                  - iam:UntagRole
+                Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/cowvision-modelo-*
+              - Effect: Allow
+                Action: iam:PassRole
+                Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/cowvision-modelo-*
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: lambda.amazonaws.com
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogGroup
+                  - logs:DeleteLogGroup
+                  - logs:PutRetentionPolicy
+                  - logs:DeleteRetentionPolicy
+                  - logs:TagResource
+                  - logs:UntagResource
+                  - logs:ListTagsForResource
+                Resource: !Sub arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:cowvision-*
+              - Effect: Allow
+                Action: logs:DescribeLogGroups
+                Resource: "*"
+              - Effect: Allow
+                Action:
+                  - ecr:BatchGetImage
+                  - ecr:GetDownloadUrlForLayer
+                  - ecr:GetRepositoryPolicy
+                  - ecr:SetRepositoryPolicy
+                Resource: !GetAtt Imagenes.Arn
+
+  RolGithub:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: cowvision-github
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !If
+                - ConProveedorGithub
+                - !Ref ProveedorGithub
+                - !Sub arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Sub repo:${RepositorioGithub}:ref:refs/heads/main
+      Policies:
+        - PolicyName: cowvision-desplegar
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: "*"
+              - Effect: Allow
+                Action:
+                  - ecr:BatchCheckLayerAvailability
+                  - ecr:BatchGetImage
+                  - ecr:CompleteLayerUpload
+                  - ecr:DescribeImages
+                  - ecr:GetDownloadUrlForLayer
+                  - ecr:InitiateLayerUpload
+                  - ecr:PutImage
+                  - ecr:UploadLayerPart
+                Resource: !GetAtt Imagenes.Arn
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub ${Pesos.Arn}/*
+              - Effect: Allow
+                Action:
+                  - cloudformation:CreateChangeSet
+                  - cloudformation:DescribeChangeSet
+                  - cloudformation:ExecuteChangeSet
+                  - cloudformation:DeleteChangeSet
+                  - cloudformation:DescribeStacks
+                  - cloudformation:DescribeStackEvents
+                Resource: !Sub arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/cowvision-prod/*
+              - Effect: Allow
+                Action:
+                  - cloudformation:ValidateTemplate
+                  - cloudformation:GetTemplateSummary
+                Resource: "*"
+              - Effect: Allow
+                Action: iam:PassRole
+                Resource: !GetAtt RolCloudformation.Arn
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: cloudformation.amazonaws.com
+
+  RolVercel:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: cowvision-vercel
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !If
+                - ConProveedorVercel
+                - !Ref ProveedorVercel
+                - !Sub arn:aws:iam::${AWS::AccountId}:oidc-provider/oidc.vercel.com/novarix
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                oidc.vercel.com/novarix:aud: https://vercel.com/novarix
+                oidc.vercel.com/novarix:sub: !Sub owner:novarix:project:${ProyectoVercel}:environment:production
+      Policies:
+        - PolicyName: cowvision-invocar-modelo
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:cowvision-modelo
+
+Outputs:
+  BucketPesos:
+    Value: !Ref Pesos
+  RolGithub:
+    Value: !GetAtt RolGithub.Arn
+  RolCloudformation:
+    Value: !GetAtt RolCloudformation.Arn
+  RolVercel:
+    Value: !GetAtt RolVercel.Arn
