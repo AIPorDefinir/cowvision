@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { useApp } from "./Proveedor";
 
 const PASOS: [LucideIcon, string, string][] = [
-  [ListChecksIcon, "Elige el BCS que esperas", "Toca el valor que le darías a la vaca, de 1.00 a 5.00 en pasos de 0.25."],
+  [ListChecksIcon, "Elige el BCS que esperas", "Mueve la barra hasta el valor que le darías a la vaca, de 1.00 a 5.00 en pasos de 0.25."],
   [HashIcon, "Escribe el ID de la vaca", "Con el ID podrás encontrar después la evaluación en tu historial."],
   [CameraIcon, "Sube de 1 a 3 fotos", "Arrástralas o elígelas. Cada foto se sube y se convierte en cuanto la eliges. Tómalas desde atrás o de lado, con la vaca completa."],
   [ChartColumnIcon, "Evalúa y revisa el resultado", "Presiona Evaluar. El análisis sigue aunque cambies de página y el resultado aparece en el historial, junto al BCS que esperabas."],

@@ -46,7 +46,7 @@ const CONSEJOS: { bien: boolean; texto: string }[] = [
 ];
 
 const PASOS: ReactNode[] = [
-  <>Toca el BCS que esperas, de 1.00 a 5.00.</>,
+  <>Mueve la barra hasta el BCS que esperas, de 1.00 a 5.00.</>,
   <>Escribe el ID de la vaca.</>,
   <>
     Arrastra las fotos al recuadro o elígelas, de una a tres. Cada foto se sube y se convierte a JPEG en cuanto la eliges; espera a que diga{" "}
