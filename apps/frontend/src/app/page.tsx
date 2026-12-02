@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CambiarTema } from "@/components/CambiarTema";
 import { Icono } from "@/components/Icono";
+import { Marca } from "@/components/Marca";
 import { contextoDePagina } from "@/lib/sesion";
 
 export default async function Portada() {
@@ -8,7 +9,7 @@ export default async function Portada() {
   return (
     <>
       <header className="portada__encabezado">
-        <span className="marca">AITutsipink</span>
+        <span className="marca"><Marca /></span>
         <span className="espacio" />
         <CambiarTema />
         <Link className="boton" href={sesion ? "/evaluar" : "/entrar"}>{sesion ? "Abrir la app" : "Entrar"}</Link>
@@ -17,7 +18,7 @@ export default async function Portada() {
         <section className="portada__heroe">
           <h1 className="portada__titulo">La condición corporal de tus vacas, a partir de una foto.</h1>
           <p className="portada__lema">
-            AITutsipink estima el BCS de una vaca con una a tres fotos y lo compara con el valor que tú esperas. Sirve como
+            CowVision estima el BCS de una vaca con una a tres fotos y lo compara con el valor que tú esperas. Sirve como
             segunda opinión en el establo; el BCS definitivo lo confirma un experto.
           </p>
           <div className="portada__acciones">
@@ -56,7 +57,7 @@ export default async function Portada() {
           <p>Solo tú ves tus evaluaciones. Las fotos se borran del servidor a los 30 días y el resultado se conserva.</p>
         </section>
       </main>
-      <footer className="portada__pie">Proyecto del reto con el CAETEC. AITutsipink es un modelo predictivo y puede cometer errores.</footer>
+      <footer className="portada__pie">Proyecto del reto con el CAETEC. CowVision es un modelo predictivo y puede cometer errores.</footer>
     </>
   );
 }

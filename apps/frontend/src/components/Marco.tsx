@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CambiarTema } from "./CambiarTema";
 import { Historial } from "./Historial";
 import { Icono } from "./Icono";
+import { Marca } from "./Marca";
 import { useApp } from "./Proveedor";
 import { Tutorial } from "./Tutorial";
 
@@ -47,7 +48,7 @@ export function Marco({ lateralCerrado, children }: { lateralCerrado: boolean; c
           <button type="button" ref={botonMenu} className="boton-icono solo-movil" onClick={() => setAbiertoMovil(!abiertoMovil)} aria-label="Abrir el historial" aria-expanded={abiertoMovil} aria-controls="lateral">
             <Icono nombre="menu" />
           </button>
-          <Link className="marca" href="/evaluar">AITutsipink</Link>
+          <Link className="marca" href="/evaluar"><Marca /></Link>
           <span className="marca__sub solo-pc">Estimación del BCS</span>
           <nav className="modos" aria-label="Modos">
             <Link className="modos__enlace" href="/evaluar" aria-current={!practica ? "page" : undefined}>Evaluar</Link>

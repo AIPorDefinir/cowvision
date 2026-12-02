@@ -1,9 +1,9 @@
-# AITutsipink, experimento en monorepo
+# CowVision, experimento en monorepo
 
-Este repositorio es el experimento de llevar AITutsipink a tres aplicaciones con un contrato común. Parte del rediseño de Oswa en aitutsipink-app (commit 74fcf2e) y no toca la demo ni su despliegue en AWS. Por ahora todo corre en local.
+Este repositorio es el experimento de llevar CowVision (antes AITutsipink) a tres aplicaciones con un contrato común. Parte del rediseño de Oswa en aitutsipink-app (commit 74fcf2e) y no toca la demo ni su despliegue en AWS. Por ahora todo corre en local.
 
 - `apps/lambda`: solo el Modelo 5 con su segmentador, en una imagen de contenedor de Lambda. Lee las fotos del almacén y responde el BCS o el error `sin_vaca`. No guarda nada.
-- `apps/frontend`: la web en Next.js, con una portada pública y la app del rediseño: entrar, nueva evaluación, ficha, historial, tutorial, manual y práctica.
+- `apps/frontend`: la web en Next.js, con una portada pública y la app del rediseño: entrar, nueva evaluación, ficha, historial, tutorial, manual y práctica. Usa Tailwind con shadcn/ui (`src/components/ui`) y UI SDK; los tokens de marca están en `src/app/globals.css` y el logo en `public/cowvision-logo.svg`.
 - `apps/app`: la app de teléfono, que llega al final.
 - `packages/contrato`: los tipos y el esquema OpenAPI de ambas API.
 
