@@ -1,25 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Icono } from "./Icono";
+import { Toggle, ToggleIcon } from "@ui-sdk/react/toggle";
+import { MoonIcon, SunIcon } from "lucide-react";
+import { useTema } from "@/hooks/use-tema";
 
 export function CambiarTema() {
-  const [claro, setClaro] = useState(false);
-
-  useEffect(() => {
-    setClaro(document.documentElement.dataset.tema === "claro");
-  }, []);
-
-  function alternar() {
-    const nuevo = !claro;
-    setClaro(nuevo);
-    document.documentElement.dataset.tema = nuevo ? "claro" : "oscuro";
-    document.cookie = `tema=${nuevo ? "claro" : "oscuro"}; path=/; max-age=31536000; SameSite=Lax`;
-  }
+  const [tema, cambiar] = useTema();
+  const claro = tema === "claro";
 
   return (
-    <button type="button" className="boton-icono" onClick={alternar} aria-label={claro ? "Usar tema oscuro" : "Usar tema claro"} title={claro ? "Tema oscuro" : "Tema claro"}>
-      <Icono nombre={claro ? "luna" : "sol"} />
-    </button>
+    <Toggle
+      aria-label="Tema claro"
+      title={claro ? "Tema claro activado" : "Tema oscuro activado"}
+      pressed={claro}
+      onPressedChange={(activo) => cambiar(activo ? "claro" : "oscuro")}
+      className="inline-flex size-10 shrink-0 items-center justify-center rounded-md border border-transparent text-(--texto-2) transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-pressed:border-border motion-reduce:transition-none"
+    >
+      <ToggleIcon className="flex [&_svg]:size-5">{claro ? <SunIcon /> : <MoonIcon />}</ToggleIcon>
+    </Toggle>
   );
 }
