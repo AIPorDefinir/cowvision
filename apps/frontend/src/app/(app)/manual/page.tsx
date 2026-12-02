@@ -258,8 +258,7 @@ export default function Manual() {
 
           <Seccion id="practica">
             <p>
-              La pestaña Practicar muestra una demo de un posible modo de capacitación, donde se propone un BCS y se compara con el de un experto.{" "}
-              <strong className="font-semibold text-foreground">Todavía no funciona y no guarda nada.</strong>
+              La pestaña Practicar muestra 10 fotos al azar de un banco de vacas calificadas por un experto. En cada una se propone un BCS y se compara con el del experto. No se guarda nada.
             </p>
           </Seccion>
         </div>
