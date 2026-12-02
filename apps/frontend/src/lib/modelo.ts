@@ -2,6 +2,7 @@ import http from "node:http";
 import https from "node:https";
 import type { RespuestaModelo } from "@aitutsipink/contrato";
 import { almacen } from "./almacen";
+import { firmarAws } from "./aws";
 import { config } from "./config";
 
 export class FotoSinVaca extends Error {}
@@ -44,7 +45,12 @@ async function invocar(imagenes: string[]): Promise<RespuestaHttp> {
       body: cuerpo,
       isBase64Encoded: false,
     };
-    const respuesta = await enviar(config.modeloUrl, JSON.stringify(evento), {});
+    const peticion = JSON.stringify(evento);
+    const destino = new URL(config.modeloUrl);
+    const region = destino.hostname.match(/^lambda\.([a-z0-9-]+)\.amazonaws\.com$/)?.[1];
+    const credenciales = config.modeloAws;
+    const firma = region && credenciales ? firmarAws(destino, peticion, credenciales, region, "lambda") : {};
+    const respuesta = await enviar(config.modeloUrl, peticion, firma);
     if (respuesta.estado !== 200) return respuesta;
     const resultado = JSON.parse(respuesta.cuerpo) as { statusCode?: number; body?: string };
     return { estado: resultado.statusCode ?? 500, cuerpo: resultado.body ?? "{}" };

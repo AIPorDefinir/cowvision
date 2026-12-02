@@ -50,4 +50,5 @@ node --env-file=$HOME/.cowvision-produccion.env apps/frontend/scripts/semilla.mt
 rm ~/.cowvision-produccion.env
 ```
 
-La Lambda se despliega en us-east-1 con SAM (`infra/template.yaml`) como imagen arm64 con los pesos dentro y una URL de función protegida con `MODELO_TOKEN`: `AWS_PROFILE=... MODELO_TOKEN=... infra/desplegar.sh`. La URL que imprime va a `MODELO_URL` en Vercel.
+La Lambda se despliega en la cuenta 814777258996, región mx-central-1, junto al demo pero con nombres propios: pila `cowvision-prod`, función y grupo de logs `cowvision-modelo`, repositorio ECR `cowvision-modelo` y usuario IAM `cowvision-vercel`. Es una imagen arm64 con los pesos dentro. mx-central-1 no tiene URLs de función, así que Vercel llama a la API Invoke de Lambda firmada con SigV4 usando una llave de `cowvision-vercel`, que solo puede invocar esa función; la Lambda además exige `MODELO_TOKEN`. Se despliega con `AWS_PROFILE=... MODELO_TOKEN=... infra/desplegar.sh`, y la URL que imprime va a `MODELO_URL` en Vercel.
+
