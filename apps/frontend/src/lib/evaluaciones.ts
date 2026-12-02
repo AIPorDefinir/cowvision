@@ -16,6 +16,7 @@ import { almacen } from "./almacen";
 import { tokenOidcVercel } from "./aws";
 import { config } from "./config";
 import { consulta, transaccion } from "./db";
+import { estadoModelo } from "./ecs";
 import { procesar as procesarImagen } from "./imagenes";
 import { ErrorDelModelo, FotoSinVaca, predecir } from "./modelo";
 
@@ -155,6 +156,13 @@ export async function crear(usuarioId: string, datos: Partial<NuevaEvaluacion>):
   else if (uuids.length > FOTOS_MAX) errores.push(`Sube como máximo ${FOTOS_MAX} fotos.`);
   else if (fotos.length < uuids.length) errores.push("Una de las fotos ya no está disponible. Quítala y súbela de nuevo.");
   if (errores.length) throw new ErrorValidacion(errores);
+  const modelo = await estadoModelo(tokenOidcVercel());
+  if (modelo === "apagado" || modelo === "apagando") {
+    throw new ErrorValidacion(["El modelo está apagado para ahorrar costo y hay que encenderlo antes de evaluar. Tus fotos siguen aquí; vuelve a intentarlo cuando esté encendido."], 503);
+  }
+  if (modelo === "encendiendo") {
+    throw new ErrorValidacion(["El modelo se está encendiendo y tarda unos dos minutos. Tus fotos siguen aquí; vuelve a intentarlo en un momento."], 503);
+  }
 
   const { id, uuid } = await transaccion(async (c) => {
     const { rows } = await c.query<{ id: string; uuid: string }>(

@@ -16,11 +16,12 @@ export function firmarAws(
   credenciales: CredencialesAws,
   region: string,
   servicio: string,
+  extra: Record<string, string> = {},
   ahora = new Date(),
 ): Record<string, string> {
   const fecha = ahora.toISOString().replace(/[:-]|\.\d{3}/g, "");
   const dia = fecha.slice(0, 8);
-  const cabeceras: Record<string, string> = { host: url.host, "x-amz-date": fecha };
+  const cabeceras: Record<string, string> = { ...extra, host: url.host, "x-amz-date": fecha };
   if (credenciales.token) cabeceras["x-amz-security-token"] = credenciales.token;
   const nombres = Object.keys(cabeceras).sort();
   const firmadas = nombres.join(";");

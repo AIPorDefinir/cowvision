@@ -75,6 +75,9 @@ export async function predecir(llaves: string[], oidc?: string): Promise<Respues
     datos = JSON.parse(respuesta.cuerpo);
   } catch {}
   if (respuesta.estado === 200) return datos as unknown as RespuestaModelo;
+  if ([502, 503, 504].includes(respuesta.estado)) {
+    throw new ErrorDelModelo("El modelo no está disponible: puede estar apagado para ahorrar costo o encendiéndose. Vuelve a intentarlo en unos minutos.");
+  }
   const mensaje = typeof datos.mensaje === "string" ? datos.mensaje : "El modelo no pudo analizar las fotos.";
   if (datos.error === "sin_vaca") throw new FotoSinVaca(mensaje);
   if (datos.error === "foto_no_disponible") throw new ErrorDelModelo("Las fotos de esta evaluación ya no están disponibles.");
