@@ -78,3 +78,12 @@ export function csrfValido(peticion: Request, contexto: Contexto): boolean {
   const recibido = peticion.headers.get("x-csrf-token") ?? "";
   return iguales(recibido, csrfDe(contexto.token));
 }
+
+export function esAdministrador(usuario: Pick<Usuario, "usuario">): boolean {
+  return usuario.usuario.toLowerCase() === (process.env.SEMILLA_USUARIO || "prueba").toLowerCase();
+}
+
+export async function administradorDePagina(): Promise<Usuario | null> {
+  const sesion = await contextoDePagina();
+  return sesion && esAdministrador(sesion.usuario) ? sesion.usuario : null;
+}
