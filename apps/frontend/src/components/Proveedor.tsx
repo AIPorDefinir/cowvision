@@ -2,6 +2,18 @@
 
 import type { ResumenEvaluacion } from "@aitutsipink/contrato";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { Trash2Icon } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { horaActual } from "./textos";
 
 export interface Respuesta<T> {
@@ -44,9 +56,6 @@ export function Proveedor({ nombre, csrf, tutorialVisto, children }: Props) {
   const [tutorialAbierto, abrirTutorial] = useState(!tutorialVisto);
   const [pregunta, setPregunta] = useState<{ titulo: string; texto: string } | null>(null);
   const resolver = useRef<((si: boolean) => void) | null>(null);
-  const dialogo = useRef<HTMLDialogElement>(null);
-  const cancelar = useRef<HTMLButtonElement>(null);
-  const origen = useRef<HTMLElement | null>(null);
 
   const api = useCallback(
     async <T,>(ruta: string, opciones: { metodo?: string; cuerpo?: unknown } = {}): Promise<Respuesta<T>> => {
@@ -86,26 +95,16 @@ export function Proveedor({ nombre, csrf, tutorialVisto, children }: Props) {
   }, [refrescar]);
 
   const confirmar = useCallback((titulo: string, texto: string) => {
-    origen.current = document.activeElement as HTMLElement | null;
     setPregunta({ titulo, texto });
     return new Promise<boolean>((resolve) => {
       resolver.current = resolve;
     });
   }, []);
 
-  useEffect(() => {
-    if (pregunta && dialogo.current && !dialogo.current.open) {
-      dialogo.current.showModal();
-      cancelar.current?.focus();
-    }
-  }, [pregunta]);
-
   function responder(si: boolean) {
-    dialogo.current?.close();
     setPregunta(null);
     resolver.current?.(si);
     resolver.current = null;
-    if (origen.current && document.body.contains(origen.current)) origen.current.focus();
   }
 
   return (
@@ -113,28 +112,24 @@ export function Proveedor({ nombre, csrf, tutorialVisto, children }: Props) {
       value={{ nombre, csrf, tutorialVisto, api, historial, actualizado, refrescar, confirmar, tutorialAbierto, abrirTutorial }}
     >
       {children}
-      <dialog
-        className="modal modal--confirmar"
-        ref={dialogo}
-        role="alertdialog"
-        aria-labelledby="confirmar-titulo"
-        aria-describedby="confirmar-texto"
-        onCancel={(e) => {
-          e.preventDefault();
-          responder(false);
-        }}
-      >
-        <h2 className="modal__titulo" id="confirmar-titulo">{pregunta?.titulo}</h2>
-        <p className="modal__texto" id="confirmar-texto">{pregunta?.texto}</p>
-        <div className="modal__acciones">
-          <button type="button" className="boton boton--secundario" ref={cancelar} onClick={() => responder(false)}>
-            Cancelar
-          </button>
-          <button type="button" className="boton boton--peligro" onClick={() => responder(true)}>
-            Eliminar
-          </button>
-        </div>
-      </dialog>
+      <AlertDialog open={pregunta !== null} onOpenChange={(abierto) => !abierto && responder(false)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogMedia className="bg-error-fondo text-error">
+              <Trash2Icon />
+            </AlertDialogMedia>
+            <AlertDialogTitle>{pregunta?.titulo}</AlertDialogTitle>
+            <AlertDialogDescription>{pregunta?.texto}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel size="lg">Cancelar</AlertDialogCancel>
+            <AlertDialogAction size="lg" variant="destructive" onClick={() => responder(true)}>
+              <Trash2Icon data-icon="inline-start" />
+              Eliminar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Contexto.Provider>
   );
 }
