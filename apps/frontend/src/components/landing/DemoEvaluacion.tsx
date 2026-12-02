@@ -163,7 +163,7 @@ export function DemoEvaluacion({ className }: { className?: string }) {
           })}
         </ol>
 
-        <div aria-hidden className="relative aspect-4/3 overflow-hidden bg-muted lg:aspect-auto lg:h-[clamp(10rem,18svh,22rem)]">
+        <div aria-hidden className="relative aspect-4/3 overflow-hidden bg-muted">
           {fase === "elegir" ? (
             <EscenaElegir />
           ) : (
