@@ -1,14 +1,46 @@
 "use client";
 
 import { FOTOS_MAX, type Borrador } from "@aitutsipink/contrato";
+import { createFileInputController, FileInput, FileInputDropzone, FileInputTrigger } from "@ui-sdk/react/file-input";
+import {
+  ArrowLeftRightIcon,
+  CameraIcon,
+  CheckIcon,
+  CircleCheckIcon,
+  CircleDashedIcon,
+  ClipboardCheckIcon,
+  FocusIcon,
+  ImageIcon,
+  ImagePlusIcon,
+  InfoIcon,
+  LoaderCircleIcon,
+  OctagonXIcon,
+  ScanIcon,
+  ScanSearchIcon,
+  SendIcon,
+  TagIcon,
+  TriangleAlertIcon,
+  UploadIcon,
+  XIcon,
+  type LucideIcon,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
-import { Icono } from "./Icono";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
+import { Button, buttonVariants } from "./ui/button";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
+import { Progress } from "./ui/progress";
+import { EncabezadoPagina, ENTRADA } from "./Pagina";
 import { useApp } from "./Proveedor";
 import { SelectorBcs } from "./SelectorBcs";
 
 const LADO_MAX = 1024;
 const BYTES_MAX = 20 * 1048576;
+const SIN_ARCHIVOS: File[] = [];
+const ACEPTADOS = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif", ".heic", ".heif"];
 
 interface Foto {
   clave: string;
@@ -16,6 +48,7 @@ interface Foto {
   estado: "subiendo" | "lista" | "error";
   progreso: number;
   mensaje: string;
+  vista?: string;
   borrador?: Borrador;
   xhr?: XMLHttpRequest;
 }
@@ -52,6 +85,174 @@ function reducir(archivo: File): Promise<File> {
   });
 }
 
+const CONSEJOS: { icono: LucideIcon; texto: string }[] = [
+  { icono: ArrowLeftRightIcon, texto: "Desde atrás o de lado" },
+  { icono: ScanIcon, texto: "La vaca completa" },
+  { icono: FocusIcon, texto: "Una sola vaca" },
+];
+
+type EstadoRequisito = "listo" | "pendiente" | "subiendo" | "revisar";
+
+const REQUISITO: Record<EstadoRequisito, { icono: LucideIcon; texto: string; clase: string }> = {
+  listo: { icono: CircleCheckIcon, texto: "Listo", clase: "bg-exito-fondo text-exito" },
+  pendiente: { icono: CircleDashedIcon, texto: "Pendiente", clase: "bg-muted text-muted-foreground" },
+  subiendo: { icono: LoaderCircleIcon, texto: "Subiendo", clase: "bg-info-fondo text-info" },
+  revisar: { icono: OctagonXIcon, texto: "Revisar", clase: "bg-error-fondo text-error" },
+};
+
+function ChipRequisito({ estado }: { estado: EstadoRequisito }) {
+  const { icono: Icono, texto, clase } = REQUISITO[estado];
+  return (
+    <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold", clase)}>
+      <Icono
+        aria-hidden
+        className={cn("size-3.5", estado === "subiendo" && "animate-spin motion-reduce:animate-[spin_2.4s_linear_infinite]")}
+        strokeWidth={2.4}
+      />
+      {texto}
+    </span>
+  );
+}
+
+function Paso({
+  numero,
+  id,
+  titulo,
+  descripcion,
+  listo,
+  retraso,
+  children,
+}: {
+  numero: number;
+  id: string;
+  titulo: string;
+  descripcion: ReactNode;
+  listo: boolean;
+  retraso: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      aria-labelledby={`${id}-titulo`}
+      className={cn(
+        "relative rounded-xl bg-card p-4 ring-1 transition-shadow duration-300 motion-reduce:transition-none sm:p-5",
+        listo ? "ring-marca/40" : "ring-foreground/10",
+        ENTRADA,
+        retraso,
+      )}
+    >
+      <header className="mb-4 flex items-start gap-3">
+        <span
+          aria-hidden
+          className={cn(
+            "grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold tabular-nums transition-colors duration-300 motion-reduce:transition-none",
+            listo ? "bg-primary text-primary-foreground" : "bg-marca-suave text-marca-texto ring-1 ring-marca/30",
+          )}
+        >
+          {listo ? (
+            <CheckIcon className="size-4.5 animate-in zoom-in-50 duration-300 motion-reduce:animate-none" strokeWidth={3} />
+          ) : (
+            numero
+          )}
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <h2 id={`${id}-titulo`} className="text-base leading-snug font-semibold">
+              <span className="sr-only">Paso {numero}: </span>
+              {titulo}
+            </h2>
+            <ChipRequisito estado={listo ? "listo" : "pendiente"} />
+          </div>
+          <p className="text-sm text-pretty text-muted-foreground">{descripcion}</p>
+        </div>
+      </header>
+      {children}
+    </section>
+  );
+}
+
+function Miniatura({ src }: { src?: string }) {
+  const [fallo, setFallo] = useState(false);
+  if (!src || fallo) {
+    return (
+      <div className="grid size-full place-items-center bg-marca-tenue text-marca-texto">
+        <ImageIcon aria-hidden className="size-8 opacity-70" />
+      </div>
+    );
+  }
+  return <img src={src} alt="" className="size-full object-cover" onError={() => setFallo(true)} />;
+}
+
+function TarjetaFoto({ foto, onQuitar }: { foto: Foto; onQuitar: () => void }) {
+  const src = foto.borrador?.url ?? foto.vista;
+  return (
+    <li
+      className={cn(
+        "group/foto flex min-w-0 flex-col overflow-hidden rounded-lg bg-background ring-1",
+        foto.estado === "error" ? "ring-error-borde" : foto.estado === "lista" ? "ring-marca/40" : "ring-foreground/10",
+        "animate-in fade-in-0 zoom-in-95 duration-300 motion-reduce:animate-none",
+      )}
+    >
+      <div className="relative aspect-4/3 overflow-hidden bg-(--fondo-visor)">
+        <div className={cn("size-full transition-opacity duration-300 motion-reduce:transition-none", foto.estado !== "lista" && "opacity-45")}>
+          <Miniatura src={src} />
+        </div>
+
+        {foto.estado === "subiendo" && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-(--fondo-visor)/55 px-3 text-white">
+            <LoaderCircleIcon aria-hidden className="size-6 animate-spin motion-reduce:animate-[spin_2.4s_linear_infinite]" />
+            <span className="text-xs font-semibold tabular-nums">{foto.progreso > 0 ? foto.mensaje : "Preparando…"}</span>
+            <Progress value={foto.progreso} aria-label={`Subiendo ${foto.nombre}`} className="h-1.5 w-full max-w-32 bg-white/25" />
+          </div>
+        )}
+
+        {foto.estado === "lista" && (
+          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-md bg-exito-fondo px-1.5 py-0.5 text-xs font-semibold text-exito shadow-sm animate-in fade-in-0 slide-in-from-bottom-1 duration-300 motion-reduce:animate-none">
+            <CircleCheckIcon aria-hidden className="size-3.5" strokeWidth={2.4} />
+            Lista
+          </span>
+        )}
+
+        {foto.estado === "error" && (
+          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-md bg-error-fondo px-1.5 py-0.5 text-xs font-semibold text-error shadow-sm">
+            <OctagonXIcon aria-hidden className="size-3.5" strokeWidth={2.4} />
+            No se subió
+          </span>
+        )}
+
+        <Button
+          type="button"
+          variant="secondary"
+          size="icon"
+          onClick={onQuitar}
+          aria-label={foto.estado === "subiendo" ? `Cancelar la subida de ${foto.nombre}` : `Quitar ${foto.nombre}`}
+          className="absolute top-1.5 right-1.5 size-10 rounded-full bg-background/85 shadow-sm backdrop-blur hover:bg-background"
+        >
+          <XIcon aria-hidden className="size-4.5" />
+        </Button>
+      </div>
+      <div className="flex min-w-0 flex-col gap-0.5 px-2.5 py-2">
+        <span className="truncate text-xs font-medium" title={foto.nombre}>{foto.nombre}</span>
+        <span className={cn("text-xs text-pretty", foto.estado === "error" ? "text-error" : "text-muted-foreground")}>
+          {foto.estado === "subiendo" ? "Se convierte a JPEG al terminar." : foto.mensaje}
+        </span>
+      </div>
+    </li>
+  );
+}
+
+function HuecoFoto({ numero }: { numero: number }) {
+  return (
+    <li
+      aria-hidden
+      className="flex aspect-4/3 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-foreground/15 text-muted-foreground/70"
+    >
+      <ImagePlusIcon className="size-5" />
+      <span className="text-xs">Foto {numero} (opcional)</span>
+    </li>
+  );
+}
+
 export function FormularioEvaluacion() {
   const { csrf, api, refrescar } = useApp();
   const router = useRouter();
@@ -61,10 +262,11 @@ export function FormularioEvaluacion() {
   const [aviso, setAviso] = useState("");
   const [errores, setErrores] = useState<string[]>([]);
   const [enviando, setEnviando] = useState(false);
-  const [encima, setEncima] = useState(false);
-  const entrada = useRef<HTMLInputElement>(null);
+  const [selector] = useState(createFileInputController);
   const cajaErrores = useRef<HTMLDivElement>(null);
   const contador = useRef(0);
+  const enfocarSelector = useRef(false);
+  const vistas = useRef(new Set<string>());
 
   useEffect(() => {
     if (errores.length) cajaErrores.current?.focus();
@@ -78,13 +280,29 @@ export function FormularioEvaluacion() {
     return () => window.removeEventListener("beforeunload", alSalir);
   }, [enviando, fotos.length, identificador]);
 
+  useEffect(() => {
+    if (!enfocarSelector.current) return;
+    enfocarSelector.current = false;
+    selector.focus();
+  }, [fotos, selector]);
+
+  useEffect(() => {
+    const creadas = vistas.current;
+    return () => creadas.forEach((url) => URL.revokeObjectURL(url));
+  }, []);
+
   function actualizar(clave: string, cambios: Partial<Foto>) {
     setFotos((actuales) => actuales.map((f) => (f.clave === clave ? { ...f, ...cambios } : f)));
   }
 
+  function fallar(clave: string, nombre: string, mensaje: string) {
+    actualizar(clave, { estado: "error", mensaje, xhr: undefined });
+    toast.error(`No se pudo subir ${nombre}`, { description: mensaje });
+  }
+
   async function subir(archivo: File, clave: string) {
     if (archivo.size > BYTES_MAX) {
-      actualizar(clave, { estado: "error", mensaje: `Pesa más de ${mb(BYTES_MAX)} MB.` });
+      fallar(clave, archivo.name, `Pesa más de ${mb(BYTES_MAX)} MB.`);
       return;
     }
     const final = await reducir(archivo);
@@ -106,19 +324,18 @@ export function FormularioEvaluacion() {
         respuesta = JSON.parse(xhr.responseText);
       } catch {}
       if (xhr.status === 201 && respuesta) {
-        actualizar(clave, { estado: "lista", borrador: respuesta, mensaje: `Lista, convertida a JPEG, ${kb(respuesta.bytes)}`, xhr: undefined });
+        actualizar(clave, { estado: "lista", progreso: 100, borrador: respuesta, mensaje: `Convertida a JPEG, ${kb(respuesta.bytes)}`, xhr: undefined });
       } else {
-        actualizar(clave, { estado: "error", mensaje: respuesta?.error ?? `No se pudo subir la foto (error ${xhr.status}).`, xhr: undefined });
+        fallar(clave, archivo.name, respuesta?.error ?? `No se pudo subir la foto (error ${xhr.status}).`);
       }
     });
-    xhr.addEventListener("error", () => actualizar(clave, { estado: "error", mensaje: "No se pudo subir. Revisa tu conexión y vuelve a intentarlo." }));
+    xhr.addEventListener("error", () => fallar(clave, archivo.name, "Revisa tu conexión y vuelve a intentarlo."));
     xhr.send(datos);
   }
 
-  function agregar(lista: FileList | null) {
-    if (!lista) return;
+  function agregar(archivos: File[]) {
+    if (!archivos.length) return;
     setAviso("");
-    const archivos = Array.from(lista);
     let nuevos = archivos.filter(esImagen);
     const ignorados = archivos.length - nuevos.length;
     const lugar = FOTOS_MAX - fotos.length;
@@ -128,25 +345,45 @@ export function FormularioEvaluacion() {
     } else if (ignorados > 0) {
       setAviso(ignorados === 1 ? "Un archivo no es una imagen y no se agregó." : `${ignorados} archivos no son imágenes y no se agregaron.`);
     }
-    const agregadas = nuevos.map((archivo) => ({
-      archivo,
-      foto: { clave: `f${contador.current++}`, nombre: archivo.name, estado: "subiendo" as const, progreso: 0, mensaje: "Subiendo y convirtiendo…" },
-    }));
+    const agregadas = nuevos.map((archivo) => {
+      const vista = URL.createObjectURL(archivo);
+      vistas.current.add(vista);
+      return {
+        archivo,
+        foto: { clave: `f${contador.current++}`, nombre: archivo.name, estado: "subiendo" as const, progreso: 0, mensaje: "Subiendo y convirtiendo…", vista },
+      };
+    });
     setFotos((actuales) => [...actuales, ...agregadas.map((a) => a.foto)]);
     agregadas.forEach((a) => void subir(a.archivo, a.foto.clave));
+  }
+
+  function rechazar(cantidad: number) {
+    if (!cantidad) return;
+    setAviso((previo) =>
+      previo.startsWith("Solo caben")
+        ? previo
+        : cantidad === 1
+          ? "Un archivo no es una imagen y no se agregó."
+          : `${cantidad} archivos no son imágenes y no se agregaron.`,
+    );
   }
 
   function quitar(foto: Foto) {
     foto.xhr?.abort();
     if (foto.borrador) void api(foto.borrador.urlQuitar, { metodo: "POST" });
+    if (foto.vista) {
+      URL.revokeObjectURL(foto.vista);
+      vistas.current.delete(foto.vista);
+    }
     setFotos((actuales) => actuales.filter((f) => f.clave !== foto.clave));
     setAviso("");
-    entrada.current?.focus();
+    enfocarSelector.current = true;
   }
 
   const listas = fotos.filter((f) => f.estado === "lista");
   const subiendo = fotos.filter((f) => f.estado === "subiendo").length;
   const conError = fotos.filter((f) => f.estado === "error").length;
+  const lleno = fotos.length >= FOTOS_MAX;
   const faltan = [
     bcs === null && "el BCS que esperas",
     !identificador.trim() && "el ID de la vaca",
@@ -159,6 +396,26 @@ export function FormularioEvaluacion() {
   const bloqueado = estado !== "" || enviando;
   const textoBoton = enviando ? "Enviando…" : listas.length === 0 ? "Evaluar" : `Evaluar ${listas.length === 1 ? "1 foto" : `${listas.length} fotos`}`;
 
+  const pasoBcs = bcs !== null;
+  const pasoId = identificador.trim() !== "";
+  const pasoFotos = listas.length > 0 && subiendo === 0 && conError === 0;
+  const estadoFotos: EstadoRequisito = conError ? "revisar" : subiendo ? "subiendo" : pasoFotos ? "listo" : "pendiente";
+
+  const requisitos: { icono: LucideIcon; titulo: string; detalle: string; estado: EstadoRequisito }[] = [
+    { icono: ScanSearchIcon, titulo: "BCS que esperas", detalle: pasoBcs ? bcs!.toFixed(2) : "Sin elegir", estado: pasoBcs ? "listo" : "pendiente" },
+    { icono: TagIcon, titulo: "ID de la vaca", detalle: pasoId ? identificador.trim() : "Sin escribir", estado: pasoId ? "listo" : "pendiente" },
+    {
+      icono: CameraIcon,
+      titulo: "Fotos",
+      detalle: conError
+        ? `${conError} con error`
+        : subiendo
+          ? `Subiendo ${subiendo} de ${fotos.length}`
+          : `${listas.length} de ${FOTOS_MAX} listas`,
+      estado: estadoFotos,
+    },
+  ];
+
   async function enviar(e: FormEvent) {
     e.preventDefault();
     if (bloqueado) return;
@@ -168,6 +425,7 @@ export function FormularioEvaluacion() {
       cuerpo: { identificador: identificador.trim(), bcsEsperado: bcs, fotos: listas.map((f) => f.borrador!.uuid) },
     });
     if (r.ok && r.datos.uuid) {
+      toast.success("Evaluación enviada");
       await refrescar();
       router.push(`/evaluaciones/${r.datos.uuid}`);
       return;
@@ -176,96 +434,248 @@ export function FormularioEvaluacion() {
     setErrores(r.datos?.errores ?? [r.datos?.error ?? "No se pudo crear la evaluación."]);
   }
 
-  function soltar(e: DragEvent) {
-    e.preventDefault();
-    setEncima(false);
-    agregar(e.dataTransfer?.files ?? null);
-  }
+  const IconoBoton = enviando ? LoaderCircleIcon : SendIcon;
+  const botonEnviar = (clase?: string) => (
+    <Button type="submit" size="lg" disabled={bloqueado} aria-describedby="estado-envio" className={cn("h-12 gap-2 text-base font-semibold shadow-marca", clase)}>
+      <IconoBoton aria-hidden className={cn("size-4.5", enviando && "animate-spin motion-reduce:animate-[spin_2.4s_linear_infinite]")} />
+      {textoBoton}
+    </Button>
+  );
+  const listoParaEnviar = estado === "" && !aviso;
 
   return (
-    <form className="pagina pagina--angosta" onSubmit={enviar} noValidate>
-      <h1 className="titulo-pagina">Nueva evaluación</h1>
-      <p className="subtitulo">Completa los tres pasos y presiona Evaluar.</p>
+    <form onSubmit={enviar} noValidate className="@container mx-auto w-full max-w-6xl">
+      <p id="estado-envio" aria-live="polite" className="sr-only">
+        {listoParaEnviar ? "Todo listo para evaluar." : aviso || estado}
+      </p>
+      <EncabezadoPagina
+        antetitulo="Evaluación de condición corporal"
+        icono={ScanSearchIcon}
+        titulo="Nueva evaluación"
+        descripcion="Completa los tres pasos y presiona Evaluar. CowVision compara las fotos con el BCS que esperas."
+      />
 
       {errores.length > 0 && (
-        <div className="errores" role="alert" tabIndex={-1} ref={cajaErrores}>
-          <p className="errores__titulo"><Icono nombre="error" /> No se pudo crear la evaluación</p>
-          <ul>{errores.map((error) => <li key={error}>{error}</li>)}</ul>
-        </div>
+        <Alert
+          ref={cajaErrores}
+          tabIndex={-1}
+          variant="destructive"
+          className="mb-6 border-error-borde bg-error-fondo px-4 py-3 text-error outline-none focus-visible:ring-3 focus-visible:ring-ring/50 animate-in fade-in-0 slide-in-from-top-1 duration-300 motion-reduce:animate-none"
+        >
+          <OctagonXIcon aria-hidden />
+          <AlertTitle className="font-semibold">No se pudo crear la evaluación</AlertTitle>
+          <AlertDescription className="text-error">
+            <ul className="list-disc space-y-0.5 pl-4">
+              {errores.map((error) => (
+                <li key={error}>{error}</li>
+              ))}
+            </ul>
+          </AlertDescription>
+        </Alert>
       )}
 
-      <fieldset className="paso">
-        <legend className="paso__titulo">1. BCS que esperas</legend>
-        <SelectorBcs nombre="bcs_esperado" etiqueta="BCS que esperas, de 1.00 a 5.00" valor={bcs} onCambio={setBcs} />
-      </fieldset>
+      <div className="grid gap-6 @4xl:grid-cols-[minmax(0,1fr)_19rem] @4xl:items-start">
+        <div className="flex min-w-0 flex-col gap-4">
+          <Paso numero={1} id="paso-bcs" titulo="BCS que esperas" descripcion="El valor que le darías tú, de 1.00 a 5.00." listo={pasoBcs} retraso="delay-75">
+            <SelectorBcs nombre="bcs_esperado" etiqueta="BCS que esperas, de 1.00 a 5.00" valor={bcs} onCambio={setBcs} desactivado={enviando} />
+          </Paso>
 
-      <fieldset className="paso">
-        <legend className="paso__titulo">2. ID de la vaca</legend>
-        <label className="etiqueta" htmlFor="id-vaca">Con este ID encontrarás la evaluación en tu historial.</label>
-        <input id="id-vaca" className="campo campo--corto" type="text" maxLength={30} autoComplete="off" value={identificador} onChange={(e) => setIdentificador(e.target.value)} required />
-      </fieldset>
-
-      <fieldset className="paso">
-        <legend className="paso__titulo">3. Fotos de la vaca (de 1 a {FOTOS_MAX})</legend>
-        {fotos.length < FOTOS_MAX && (
-          <label
-            className={encima ? "zona zona--encima" : "zona"}
-            onDragEnter={(e) => { e.preventDefault(); setEncima(true); }}
-            onDragOver={(e) => { e.preventDefault(); setEncima(true); }}
-            onDragLeave={() => setEncima(false)}
-            onDrop={soltar}
-          >
-            <Icono nombre="subir" clase="ic ic--grande" />
-            <span className="zona__texto">Arrastra aquí las fotos o <span className="zona__enlace">elige archivos</span></span>
-            <span className="zona__ayuda">JPEG, PNG o HEIC. Cada foto se sube y se convierte en cuanto la eliges.</span>
-            <input
-              ref={entrada}
-              className="zona__entrada"
-              type="file"
-              multiple
-              accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
-              onChange={(e) => {
-                agregar(e.target.files);
-                e.target.value = "";
-              }}
-            />
-          </label>
-        )}
-        <p className="ayuda">Toma la foto desde atrás o de lado, con la vaca completa. Si en una foto no se detecta una vaca, la evaluación se rechaza.</p>
-        <ul className="lista-fotos" aria-live="polite">
-          {fotos.map((f) => (
-            <li key={f.clave} className={f.estado === "error" ? "foto-subida foto-subida--error" : "foto-subida"}>
-              {f.estado === "lista" && f.borrador ? (
-                <img className="foto-subida__miniatura" src={f.borrador.url} alt="" />
-              ) : (
-                <div className="foto-subida__miniatura foto-subida__miniatura--vacia">
-                  {f.estado === "subiendo" ? <Icono nombre="giro" clase="ic giro" /> : <Icono nombre="error" />}
-                </div>
-              )}
-              <div className="foto-subida__info">
-                <span className="foto-subida__nombre">{f.nombre}</span>
-                {f.estado === "subiendo" && <progress className="foto-subida__barra" max={100} value={f.progreso} aria-label={`Subiendo ${f.nombre}`} />}
-                <span className={`foto-subida__estado${f.estado === "lista" ? " foto-subida__estado--lista" : f.estado === "error" ? " foto-subida__estado--error" : ""}`}>
-                  {f.estado === "lista" && <Icono nombre="check" />}
-                  {f.mensaje}
-                </span>
+          <Paso numero={2} id="paso-id" titulo="ID de la vaca" descripcion="Con este ID la encontrarás en tu historial." listo={pasoId} retraso="delay-150">
+            <div className="flex max-w-xs flex-col gap-2">
+              <Label htmlFor="id-vaca">Caravana o ID</Label>
+              <div className="relative">
+                <TagIcon aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="id-vaca"
+                  type="text"
+                  maxLength={30}
+                  autoComplete="off"
+                  placeholder="Ej.: 4521"
+                  value={identificador}
+                  onChange={(e) => setIdentificador(e.target.value)}
+                  disabled={enviando}
+                  required
+                  className="h-11 pl-9 text-base"
+                />
               </div>
-              <button
-                type="button"
-                className="boton-icono boton-icono--quitar"
-                onClick={() => quitar(f)}
-                aria-label={f.estado === "subiendo" ? `Cancelar la subida de ${f.nombre}` : `Quitar ${f.nombre}`}
-              >
-                <Icono nombre="cerrar" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      </fieldset>
+              <span className="text-xs text-muted-foreground tabular-nums">{identificador.length} de 30 caracteres</span>
+            </div>
+          </Paso>
 
-      <div className="envio">
-        <p className="envio__estado" aria-live="polite">{aviso || estado}</p>
-        <button type="submit" className="boton boton--grande" disabled={bloqueado}>{textoBoton}</button>
+          <Paso
+            numero={3}
+            id="paso-fotos"
+            titulo="Fotos de la vaca"
+            descripcion={`De 1 a ${FOTOS_MAX} fotos. Cada una se sube y se convierte en cuanto la eliges.`}
+            listo={pasoFotos}
+            retraso="delay-225"
+          >
+            <div className="flex flex-col gap-4">
+              <FileInput
+                multiple
+                accept={ACEPTADOS}
+                value={SIN_ARCHIVOS}
+                controller={selector}
+                disabled={lleno || enviando}
+                announcement={() => null}
+                onValueChange={(_, detalles) => {
+                  agregar(detalles.added);
+                  detalles.cancel();
+                }}
+                onReject={(rechazados) => rechazar(rechazados.length)}
+              >
+                <FileInputDropzone className="group/zona relative flex flex-col items-center gap-3 rounded-xl border-2 border-dashed border-marca/35 bg-marca-tenue px-4 py-7 text-center transition-colors duration-200 motion-reduce:transition-none data-disabled:border-foreground/15 data-disabled:bg-muted/40 data-drag-accept:border-marca data-drag-accept:bg-marca-suave data-drag-reject:border-error-borde data-drag-reject:bg-error-fondo sm:py-9">
+                  {(zona) =>
+                    lleno ? (
+                      <>
+                        <span className="grid size-14 place-items-center rounded-full bg-exito-fondo text-exito">
+                          <CircleCheckIcon aria-hidden className="size-7" />
+                        </span>
+                        <p className="text-sm font-semibold">Ya tienes las {FOTOS_MAX} fotos</p>
+                        <p className="max-w-xs text-xs text-muted-foreground">Quita una para cambiarla.</p>
+                      </>
+                    ) : (
+                      <>
+                        <span
+                          className={cn(
+                            "grid size-16 place-items-center rounded-full bg-[image:var(--degradado-marca)] text-sobre-marca shadow-marca transition-transform duration-200 motion-reduce:transition-none",
+                            zona.dragAccept && "scale-110",
+                          )}
+                        >
+                          {zona.dragReject ? <OctagonXIcon aria-hidden className="size-7" /> : zona.dragging ? <UploadIcon aria-hidden className="size-7" /> : <CameraIcon aria-hidden className="size-7" />}
+                        </span>
+                        <p className="text-base font-semibold text-balance">
+                          {zona.dragReject ? "Solo se aceptan imágenes" : zona.dragging ? "Suelta las fotos aquí" : "Arrastra las fotos aquí"}
+                        </p>
+                        <FileInputTrigger className={cn(buttonVariants({ size: "lg" }), "h-11 gap-2 px-5 text-[15px] font-semibold")}>
+                          <ImagePlusIcon aria-hidden className="size-4.5" />
+                          Elegir fotos
+                        </FileInputTrigger>
+                        <p className="text-xs text-muted-foreground">
+                          JPEG, PNG o HEIC · hasta {mb(BYTES_MAX)} MB · {FOTOS_MAX - fotos.length === FOTOS_MAX ? `hasta ${FOTOS_MAX} fotos` : `quedan ${FOTOS_MAX - fotos.length}`}
+                        </p>
+                      </>
+                    )
+                  }
+                </FileInputDropzone>
+              </FileInput>
+
+              {aviso && (
+                <p role="status" className="flex items-start gap-2 rounded-lg border border-advertencia-borde bg-advertencia-fondo px-3 py-2 text-sm text-advertencia">
+                  <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+                  {aviso}
+                </p>
+              )}
+
+              {fotos.length > 0 && (
+                <ul aria-label="Fotos elegidas" aria-live="polite" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {fotos.map((f) => (
+                    <TarjetaFoto key={f.clave} foto={f} onQuitar={() => quitar(f)} />
+                  ))}
+                  {Array.from({ length: FOTOS_MAX - fotos.length }, (_, i) => (
+                    <HuecoFoto key={i} numero={fotos.length + i + 1} />
+                  ))}
+                </ul>
+              )}
+
+              <div className="rounded-lg bg-muted/50 p-3">
+                <p className="mb-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Para una buena foto</p>
+                <ul className="grid gap-2 sm:grid-cols-3">
+                  {CONSEJOS.map(({ icono: Icono, texto }) => (
+                    <li key={texto} className="flex items-center gap-2 text-sm">
+                      <span className="grid size-7 shrink-0 place-items-center rounded-md bg-marca-suave text-marca-texto">
+                        <Icono aria-hidden className="size-4" />
+                      </span>
+                      {texto}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 flex items-start gap-2 text-xs text-muted-foreground">
+                  <InfoIcon aria-hidden className="mt-px size-3.5 shrink-0" />
+                  Si en una foto no se detecta una vaca, la evaluación se rechaza.
+                </p>
+              </div>
+            </div>
+          </Paso>
+        </div>
+
+        <aside
+          aria-label="Resumen"
+          className={cn("hidden rounded-xl bg-card p-5 ring-1 ring-foreground/10 @4xl:sticky @4xl:top-20 @4xl:block", ENTRADA, "delay-300")}
+        >
+          <div className="mb-4 flex items-center gap-2">
+            <span className="grid size-8 place-items-center rounded-lg bg-marca-suave text-marca-texto">
+              <ClipboardCheckIcon aria-hidden className="size-4.5" />
+            </span>
+            <h2 className="text-base font-semibold">Antes de evaluar</h2>
+          </div>
+
+          <ol className="mb-5 flex flex-col gap-3">
+            {requisitos.map(({ icono: Icono, titulo, detalle, estado: e }) => (
+              <li key={titulo} className="flex items-center gap-3">
+                <Icono aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <span className="text-sm font-medium">{titulo}</span>
+                  <span className="truncate text-xs text-muted-foreground tabular-nums">{detalle}</span>
+                </div>
+                <ChipRequisito estado={e} />
+              </li>
+            ))}
+          </ol>
+
+          <div className="mb-5" aria-hidden>
+            <div className="mb-1.5 flex justify-between text-xs text-muted-foreground">
+              <span>Fotos</span>
+              <span className="tabular-nums">{listas.length} / {FOTOS_MAX}</span>
+            </div>
+            <div className="flex gap-1.5">
+              {Array.from({ length: FOTOS_MAX }, (_, i) => (
+                <span
+                  key={i}
+                  className={cn(
+                    "h-1.5 flex-1 rounded-full transition-colors duration-300 motion-reduce:transition-none",
+                    i < listas.length ? "bg-primary" : i < fotos.length ? "bg-foreground/30" : "bg-muted",
+                  )}
+                />
+              ))}
+            </div>
+          </div>
+
+          {botonEnviar("w-full")}
+
+          <p aria-hidden className="mt-3 flex items-start gap-1.5 text-sm text-muted-foreground">
+            {listoParaEnviar ? (
+              <>
+                <CircleCheckIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-exito" />
+                Todo listo para evaluar.
+              </>
+            ) : (
+              <>
+                <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+                {aviso || estado}
+              </>
+            )}
+          </p>
+        </aside>
+      </div>
+
+      <div className="sticky bottom-0 z-20 -mx-4 mt-6 border-t bg-background/95 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] backdrop-blur supports-backdrop-filter:bg-background/80 sm:-mx-6 sm:px-6 min-[960px]:-mx-8 min-[960px]:px-8 @4xl:hidden">
+        <div className="flex flex-col gap-2 min-[480px]:flex-row min-[480px]:items-center">
+          <p aria-hidden className="flex min-w-0 flex-1 items-start gap-1.5 text-sm text-muted-foreground">
+            {listoParaEnviar ? (
+              <>
+                <CircleCheckIcon className="mt-0.5 size-4 shrink-0 text-exito" />
+                Todo listo para evaluar.
+              </>
+            ) : (
+              <>
+                <InfoIcon className="mt-0.5 size-4 shrink-0" />
+                <span className="line-clamp-2">{aviso || estado}</span>
+              </>
+            )}
+          </p>
+          {botonEnviar("w-full min-[480px]:w-auto min-[480px]:px-6")}
+        </div>
       </div>
     </form>
   );
