@@ -26,7 +26,7 @@ export function Respuestas() {
           </p>
         </Revelar>
 
-        <ul className="mt-14 grid list-none gap-4 p-0 md:grid-cols-3">
+        <ul className="mt-14 grid list-none gap-4 p-0 lg:grid-cols-3">
           {RESPUESTAS.map((r, i) => (
             <Revelar como="li" key={r.etiqueta} orden={i} efecto="escala" className="flex">
               <div className="flex w-full flex-col rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-7">

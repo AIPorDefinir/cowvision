@@ -14,11 +14,11 @@ export function Pie({ destino }: { destino: Destino }) {
             <p className="font-mono text-[11px] tracking-[0.14em] text-(--texto-3) uppercase">CAETEC · Green Frontier</p>
           </div>
         </div>
-        <nav aria-label="Enlaces del pie" className="flex flex-wrap gap-x-6 gap-y-2 text-sm lg:col-span-7 lg:justify-end">
-          <a href="#problema" className="text-(--texto-2) no-underline hover:text-foreground">Por qué importa</a>
-          <a href="#beneficios" className="text-(--texto-2) no-underline hover:text-foreground">Para el hato</a>
-          <a href="#limites" className="text-(--texto-2) no-underline hover:text-foreground">Lo que sí y lo que no</a>
-          <Link href={destino.href} className="font-medium text-foreground no-underline hover:text-marca-texto">{destino.corto}</Link>
+        <nav aria-label="Enlaces del pie" className="flex flex-wrap gap-x-6 gap-y-0 text-sm lg:gap-y-2 lg:col-span-7 lg:justify-end">
+          <a href="#problema" className="inline-flex min-h-11 items-center text-(--texto-2) no-underline hover:text-foreground lg:min-h-0">Por qué importa</a>
+          <a href="#beneficios" className="inline-flex min-h-11 items-center text-(--texto-2) no-underline hover:text-foreground lg:min-h-0">Para el hato</a>
+          <a href="#limites" className="inline-flex min-h-11 items-center text-(--texto-2) no-underline hover:text-foreground lg:min-h-0">Lo que sí y lo que no</a>
+          <Link href={destino.href} className="inline-flex min-h-11 min-w-11 items-center font-medium text-foreground no-underline hover:text-marca-texto lg:min-h-0">{destino.corto}</Link>
         </nav>
         <p className="flex items-start gap-2 border-t border-border pt-6 text-sm leading-relaxed text-(--texto-3) lg:col-span-12">
           <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
