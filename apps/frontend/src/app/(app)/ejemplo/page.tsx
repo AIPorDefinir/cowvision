@@ -20,7 +20,7 @@ const EJEMPLO: Evaluacion = {
   codigoError: null,
   mensajeError: null,
   reintentable: false,
-  fotos: ["posterior.jpg", "lateral_izq.jpg", "lateral_der.jpg"].map((nombre) => ({ nombre, url: null, expiraEn: new Date(0).toISOString() })),
+  fotos: ["posterior.jpg", "lateral_izq.jpg", "lateral_der.jpg"].map((nombre) => ({ nombre, url: `/practica/ejemplo/${nombre}`, expiraEn: new Date(0).toISOString() })),
 };
 
 export default function Ejemplo() {

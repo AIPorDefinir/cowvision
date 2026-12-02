@@ -230,7 +230,7 @@ function BarraSubida({ progreso }: { progreso: number }) {
       <FotoVaca className="aspect-4/3 w-14 shrink-0 rounded-md" />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="truncate font-medium text-foreground">vaca-{EJEMPLO.vaca}-lado.jpg</span>
+          <span className="truncate font-medium text-foreground">lateral.jpg</span>
           <span className="font-mono text-(--texto-3) tabular-nums">{progreso} %</span>
         </div>
         <Progress value={progreso} className="h-1.5" />
@@ -294,7 +294,7 @@ const PUNTOS: [number, number][] = [
 function FotoVaca({ className, style, puntos = false }: { className?: string; style?: CSSProperties; puntos?: boolean }) {
   return (
     <div className={cn("relative overflow-hidden", className)} style={style}>
-      <img src="/ejemplo/vaca.jpg" alt="Vaca Holstein de ejemplo" className="size-full rounded-[inherit] object-cover object-[center_25%]" />
+      <img src="/practica/ejemplo/vaca.jpg" alt="Vaca Holstein de ejemplo" className="size-full rounded-[inherit] object-cover object-[center_25%]" />
       {puntos && (
         <svg viewBox="0 0 400 300" className="absolute inset-x-0 top-1/4 aspect-4/3 w-full -translate-y-1/4" aria-hidden focusable="false">
           <polyline points={PUNTOS.map((p) => p.join(",")).join(" ")} fill="none" stroke="#BFE1A8" strokeWidth="1.5" strokeDasharray="4 4" />

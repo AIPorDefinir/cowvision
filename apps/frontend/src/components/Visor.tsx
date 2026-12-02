@@ -30,7 +30,7 @@ export function Visor({ fotos, identificador, ejemplo }: { fotos: FotoEvaluacion
   }
 
   const pie = ejemplo
-    ? "El ejemplo no tiene fotos."
+    ? "Fotos de una vaca de ejemplo."
     : fotos[0]?.url
       ? `Las fotos se borran del servidor el ${dia(fotos[0].expiraEn)}. El resultado se conserva.`
       : "Las fotos ya se borraron del servidor. El resultado se conserva.";
@@ -74,7 +74,7 @@ export function Visor({ fotos, identificador, ejemplo }: { fotos: FotoEvaluacion
               ) : (
                 <div className="flex size-full flex-col items-center justify-center gap-3 bg-muted p-6 text-center text-sm text-muted-foreground">
                   <ImageOffIcon aria-hidden className="size-12" strokeWidth={1.2} />
-                  <span>{ejemplo ? "El ejemplo no tiene fotos" : f.url ? "No se pudo cargar la foto" : "La foto ya se borró del servidor"}</span>
+                  <span>{f.url ? "No se pudo cargar la foto" : "La foto ya se borró del servidor"}</span>
                 </div>
               )}
             </li>
